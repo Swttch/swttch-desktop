@@ -7,6 +7,16 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { createLocalService } = require('../src/local-service.cjs');
 
+test('memberless clients cannot read projects and only the backend can read the member authority', async t => {
+  const { base, client } = await setup(t, [], false, () => ({ memberAuth: { read: async () => ({ activeAccountId: null, accounts: [] }) } }));
+  const headers = await client();
+  assert.equal((await fetch(base + '/desktop-api/projects', { headers })).status, 401);
+  assert.equal((await fetch(base + '/desktop-api/internal/member-entitlement', { headers })).status, 403);
+  const checked = await fetch(base + '/desktop-api/internal/member-entitlement', { headers: { 'x-ccg-token': 'private-token' } });
+  assert.equal(checked.status, 200);
+  assert.equal((await checked.json()).isSponsor, false);
+});
+
 async function setup(t, allowedOrigins = [], registerProject = true, sourceConfig = () => ({}), seedSessions = true) {
   const home = mkdtempSync(join(tmpdir(), 'swttch-api-test-'));
   const project = join(home, '한글 project & space');
@@ -79,7 +89,7 @@ async function setup(t, allowedOrigins = [], registerProject = true, sourceConfi
   });
   await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
   const backend = { port: upstream.address().port, token: 'private-token', async start() {}, async stop() {} };
-  const service = createLocalService({ home, backend, allowedOrigins, accountUsage: { prepareAccount: async () => {}, invalidate() {}, read: async accounts => ({ accounts }) }, ...await sourceConfig(home), folderDialog: { async select() { return project; }, stop() {} } });
+  const service = createLocalService({ memberAuth: { read: async () => ({ activeAccountId: 'fixture-member', accounts: [{ id: 'fixture-member', entitlement: { plan: 'free', benefits: [] } }] }) }, home, backend, allowedOrigins, accountUsage: { prepareAccount: async () => {}, invalidate() {}, read: async accounts => ({ accounts }) }, ...await sourceConfig(home), folderDialog: { async select() { return project; }, stop() {} } });
   const server = createServer((req, res) => service.middleware(req, res, () => res.end('shell')));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   service.bind(server);
@@ -221,13 +231,15 @@ test('REST delete delegates transcript removal and hides the ORM row only after 
 });
 
 test('WebSocket proxy preserves original authenticated handshake and rejects foreign origins', async t => {
-  const { port } = await setup(t);
+  const { port, client } = await setup(t);
+  const headers = await client();
   async function handshake(origin) {
     return new Promise((resolve, reject) => {
       const req = request({ host: '127.0.0.1', port, path: '/ws?env=BROWSER', headers: {
         host: `127.0.0.1:${port}`, Origin: origin, Upgrade: 'websocket', Connection: 'Upgrade',
         'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Version': '13',
         'Sec-WebSocket-Protocol': 'ccg-auth, private-token',
+        cookie: headers.cookie,
       } });
       req.on('upgrade', (response, socket) => { socket.destroy(); resolve(response.statusCode); });
       req.on('error', error => origin.includes('evil') ? resolve('rejected') : reject(error));

@@ -1,4 +1,6 @@
 import en from './locales/shell/en.json' with { type: 'json' };
+import memberEn from './locales/shell/member.en.json' with { type: 'json' };
+import memberKo from './locales/shell/member.ko.json' with { type: 'json' };
 import ko from './locales/shell/ko.json' with { type: 'json' };
 import ja from './locales/shell/ja.json' with { type: 'json' };
 import zh from './locales/shell/zh.json' with { type: 'json' };
@@ -10,4 +12,4 @@ import pt from './locales/shell/pt.json' with { type: 'json' };
 import ru from './locales/shell/ru.json' with { type: 'json' };
 import fa from './locales/shell/fa.json' with { type: 'json' };
 import ar from './locales/shell/ar.json' with { type: 'json' };
-export const shellCatalogs = { 'en': en, 'ko': ko, 'ja': ja, 'zh': zh, 'zh-TW': zhTW, 'es': es, 'fr': fr, 'de': de, 'pt': pt, 'ru': ru, 'fa': fa, 'ar': ar };
+export const shellCatalogs = { 'en': { ...en, ...memberEn }, 'ko': { ...ko, ...memberKo }, 'ja': ja, 'zh': zh, 'zh-TW': zhTW, 'es': es, 'fr': fr, 'de': de, 'pt': pt, 'ru': ru, 'fa': fa, 'ar': ar };

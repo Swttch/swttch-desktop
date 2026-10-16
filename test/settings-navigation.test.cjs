@@ -31,14 +31,16 @@ test('production host serves settings deep links and proxies agent settings', as
   const upstream = createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'text/plain' }); res.end('agent-settings'); });
   await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
   const backend = { token: 'fixture', port: upstream.address().port, async start() {}, async stop() {} };
-  const host = await startHost({ port: 0, home, backend, subscribe: () => () => {} });
+  const host = await startHost({ port: 0, home, backend, subscribe: () => () => {}, memberAuth: { read: async () => ({ activeAccountId: 'fixture-member', accounts: [{ id: 'fixture-member', entitlement: { plan: 'free' } }] }) } });
   t.after(async () => { await host.stop(); await new Promise(resolve => upstream.close(resolve)); rmSync(home, { recursive: true, force: true }); });
   for (const path of ['/settings', '/settings/general', '/settings/shortcuts', '/settings/account', '/settings/providers/claude-code']) {
     const response = await fetch(`http://127.0.0.1:${host.port}${path}`);
     assert.equal(response.status, 200);
     assert.match(await response.text(), /id="root"/);
   }
-  const frame = await fetch(`http://127.0.0.1:${host.port}/settings/general?workingDir=%2Fproject&is_desktop=1`);
+  const bootstrap = await fetch(`http://127.0.0.1:${host.port}/desktop-api/sessions`, { method: 'POST', headers: { 'x-swttch-client': 'web' } });
+  await bootstrap.json();
+  const frame = await fetch(`http://127.0.0.1:${host.port}/settings/general?workingDir=%2Fproject&is_desktop=1`, { headers: { cookie: bootstrap.headers.get('set-cookie').split(';')[0] } });
   assert.equal(frame.status, 200);
   assert.equal(await frame.text(), 'agent-settings');
 });

@@ -1,0 +1,23 @@
+{
+  "Checking your Swttch account…": "Checking your Swttch account…",
+  "You’ve used Swttch (Claude Code with GUI) in JetBrains": "You’ve used Swttch (Claude Code with GUI) in JetBrains",
+  "Welcome to Swttch Desktop": "Welcome to Swttch Desktop",
+  "Swttch Desktop introduces member accounts. Even if you already use the JetBrains plugin, create an account once to get started.": "Swttch Desktop introduces member accounts. Even if you already use the JetBrains plugin, create an account once to get started.",
+  "Sign in or create your Swttch account to start working. Basic features are available on the free plan.": "Sign in or create your Swttch account to start working. Basic features are available on the free plan.",
+  "Your existing Allround license will link automatically after sign-in. Your plugin settings and conversations stay unchanged.": "Your existing Allround license will link automatically after sign-in. Your plugin settings and conversations stay unchanged.",
+  "Your Swttch account is separate from your agent accounts.": "Your Swttch account is separate from your agent accounts.",
+  "Complete sign-in in your browser.": "Complete sign-in in your browser.",
+  "Check that this code matches the one in your browser.": "Check that this code matches the one in your browser.",
+  "Open browser again": "Open browser again",
+  "Cancel sign-in": "Cancel sign-in",
+  "Opening sign-in…": "Opening sign-in…",
+  "Sign in or create an account": "Sign in or create an account",
+  "Sign-in is being configured. Please try again later.": "Sign-in is being configured. Please try again later.",
+  "Back to your workspace": "Back to your workspace",
+  "Add Swttch account": "Add Swttch account",
+  "Current account": "Current account",
+  "Free": "Free",
+  "Desktop plan": "Desktop plan",
+  "Allround earlybird benefit": "Allround earlybird benefit",
+  "Your license is linked. Desktop benefit details will follow.": "Your license is linked. Desktop benefit details will follow."
+}

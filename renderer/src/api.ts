@@ -46,6 +46,13 @@ function providerSettingsPath(scope: ProviderScope, projectId: string) {
 }
 export type ProviderConfigDirectory = { effective: string; globalSetting: string | null; projectSetting: string | null; inherited: string | null };
 export const desktopApi = {
+  memberAccounts: () => request<MemberAccounts>(API_PATH.MEMBER_ACCOUNTS, 'GET'),
+  memberAuthConfig: () => request<{ ready: boolean; providers: { google: boolean; github: boolean; email: boolean } }>(API_PATH.MEMBER_AUTH_CONFIG, 'GET'),
+  beginMemberLogin: () => request<MemberLoginRequest>(API_PATH.MEMBER_AUTH_REQUESTS, 'POST', {}),
+  pollMemberLogin: (id: string) => request<MemberAccounts & { pending?: boolean }>(API_PATH.MEMBER_AUTH_POLLS, 'POST', { id }),
+  cancelMemberLogin: (id: string) => request(API_PATH.MEMBER_AUTH_REQUESTS, 'DELETE', { id }),
+  selectMemberAccount: (accountId: string) => request<MemberAccounts>(API_PATH.MEMBER_ACTIVE_ACCOUNT, 'PUT', { accountId }),
+  logoutMemberAccount: (accountId: string) => request<MemberAccounts>(API_PATH.MEMBER_ACCOUNTS, 'DELETE', { accountId }),
   cliAutoUpdate: () => request<CliAutoUpdateState>(API_PATH.CLAUDE_AUTO_UPDATE, 'GET'),
   updateCliAutoUpdate: (enabled: boolean) => request<CliAutoUpdateState>(API_PATH.CLAUDE_AUTO_UPDATE, 'PUT', { enabled }),
   claudeConfigDirectory: (scope: ProviderScope, projectId: string) => request<ProviderConfigDirectory>(API_PATH.CLAUDE_CONFIG_DIRECTORY + '?' + new URLSearchParams({ scope, ...(projectId && { projectId }) }), 'GET'),
@@ -115,3 +122,6 @@ export const desktopApi = {
     return () => { disposed = true; events?.close(); };
   },
 };
+
+export type MemberAccounts = { activeAccountId: string | null; legacyInstallation: boolean; accounts: { id: string; email: string; name: string | null; avatarUrl: string | null; entitlement: { plan: string; benefits: { source: string; firstLinkedAt: string; endsAt: string | null; active: boolean; licenseActive: boolean; plan: string | null }[] } }[] };
+export type MemberLoginRequest = { id: string; userCode: string; url: string; expiresAt: number; interval: number };

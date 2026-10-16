@@ -1,6 +1,6 @@
 const { createTerminalManager } = require('./terminal-manager.cjs');
 const { createWorkspaceRecord } = require('./workspace-record.cjs');
-const { randomBytes, createHash } = require('node:crypto');
+const { randomBytes, createHash, timingSafeEqual } = require('node:crypto');
 const { request } = require('node:http');
 const { mkdirSync, appendFileSync, statSync } = require('node:fs');
 const { join, resolve } = require('node:path');
@@ -21,12 +21,14 @@ const { renameSessionWithCli } = require('./session-rename.cjs');
 const { createProviderUsage } = require('./provider-usage.cjs');
 const { createSettingsPropagation } = require('./settings-propagation.mjs');
 const { createAccountUsage } = require('./account-usage.cjs');
+const { createMemberAuth } = require('./member-auth.cjs');
 
-function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(homedir(), '.swttch'), backend: suppliedBackend, allowedOrigins = [], folderDialog: suppliedFolderDialog, sourceReader, renameSession = renameSessionWithCli, subscribe = subscribeBackend, providerUsage: suppliedProviderUsage, accountUsage: suppliedAccountUsage, terminalManager: suppliedTerminals } = {}) {
+function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(homedir(), '.swttch'), backend: suppliedBackend, memberAuth: suppliedMemberAuth, allowedOrigins = [], folderDialog: suppliedFolderDialog, sourceReader, renameSession = renameSessionWithCli, subscribe = subscribeBackend, providerUsage: suppliedProviderUsage, accountUsage: suppliedAccountUsage, terminalManager: suppliedTerminals } = {}) {
   const accountUsage = suppliedAccountUsage || createAccountUsage({ activeUsage: { read: options => providerUsage.read(options), invalidate: () => providerUsage.invalidate() } });
   const providerUsage = suppliedProviderUsage || createProviderUsage({ resolveUsage: (client, profile) => accountUsage.fetchLiveUsage(client, profile) });
   mkdirSync(home, { recursive: true, mode: 0o700 });
   const store = openStore(home);
+  const memberAuth = suppliedMemberAuth || createMemberAuth({ home, accounts: store.memberAccounts });
   const propagateSettings = createSettingsPropagation({ read: () => store.settings.read().values, request: (type, payload) => backendRequest(backend, type, payload) });
   const workspaceRecord = createWorkspaceRecord(home);
   const sourceSync = createSessionSourceSync({ repository: store.sessionRepository, projects: store.projects, reader: sourceReader });
@@ -213,6 +215,13 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
   async function api(req, res) {
     if (!allowed(req)) return json(res, 403, { error: 'Forbidden origin' });
     const path = new URL(req.url, `http://${req.headers.host}`).pathname;
+    if (path === API_PATH.MEMBER_ENTITLEMENT_AUTHORITY) {
+      const provided = req.headers['x-ccg-token'];
+      if (req.method !== 'GET' || typeof provided !== 'string' || Buffer.byteLength(provided) !== Buffer.byteLength(backend.token) || !timingSafeEqual(Buffer.from(provided), Buffer.from(backend.token))) return json(res, 403, { error: 'Backend authentication required' });
+      const members = await memberAuth.read();
+      const current = members.accounts.find(account => account.id === members.activeAccountId);
+      return json(res, 200, { isSponsor: Boolean(current && current.entitlement.plan !== 'free'), plan: current?.entitlement.plan || 'free' });
+    }
     let session = getSession(req);
     if (path === API_PATH.SESSIONS && req.method === 'POST') {
       // A custom header prevents cross-origin forms/no-cors requests from bootstrapping.
@@ -229,11 +238,28 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
       return json(res, 201, { csrf: session.csrf, state: state(session) });
     }
     if (!session) return json(res, 401, { error: '앱 연결이 만료됐습니다. 새로고침해 주세요.' });
+    if (path.startsWith(API_PATH.MEMBER_ACCOUNTS)) {
+      if (!['GET', 'POST', 'PUT', 'DELETE'].includes(req.method)) return json(res, 405, { error: 'Method not allowed' });
+      if (req.method !== 'GET' && req.headers['x-swttch-csrf'] !== session.csrf) return json(res, 403, { error: 'Invalid request token' });
+      try {
+        if (path === API_PATH.MEMBER_ACCOUNTS && req.method === 'GET') return json(res, 200, await memberAuth.read());
+        if (path === API_PATH.MEMBER_AUTH_CONFIG && req.method === 'GET') return json(res, 200, await memberAuth.config());
+        if (path === API_PATH.MEMBER_AUTH_REQUESTS && req.method === 'POST') return json(res, 201, await memberAuth.begin(session.csrf));
+        const body = req.method === 'GET' ? {} : await readBody(req);
+        if (path === API_PATH.MEMBER_AUTH_POLLS && req.method === 'POST') { const result = await memberAuth.poll(session.csrf, body.id); broadcast(); return json(res, 200, result); }
+        if (path === API_PATH.MEMBER_AUTH_REQUESTS && req.method === 'DELETE') { memberAuth.cancel(session.csrf, body.id); return json(res, 200, {}); }
+        if (path === API_PATH.MEMBER_ACTIVE_ACCOUNT && req.method === 'PUT') { const result = await memberAuth.select(body.accountId); broadcast(); return json(res, 200, result); }
+        if (path === API_PATH.MEMBER_ACCOUNTS && req.method === 'DELETE') { const result = await memberAuth.logout(body.accountId); broadcast(); return json(res, 200, result); }
+        return json(res, 404, { error: 'Member endpoint not found.' });
+      } catch (error) { return json(res, error.status === 409 ? 409 : 400, { error: error.message }); }
+    }
+    if (![API_PATH.EVENTS, API_PATH.SETTINGS].includes(path) && !(await memberAuth.read()).activeAccountId) return json(res, 401, { error: 'Sign in to your Swttch account.' });
     if (path === API_PATH.SETTINGS) {
       if (phase !== 'ready') await start();
       if (phase !== 'ready') return json(res, 503, { error: message });
       if (req.method === 'GET') return json(res, 200, store.settings.read());
       if (req.method !== 'PATCH') return json(res, 405, { error: 'Method not allowed' });
+      if (!(await memberAuth.read()).activeAccountId) return json(res, 401, { error: 'Sign in to your Swttch account.' });
       if (req.headers['x-swttch-csrf'] !== session.csrf) return json(res, 403, { error: 'Invalid request token' });
       try {
         const body = await readBody(req);
@@ -704,8 +730,9 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
     } catch (error) { return json(res, 400, { error: error.message }); }
   }
 
-  function proxy(req, res) {
+  async function proxy(req, res) {
     if (!allowed(req)) return json(res, 403, { error: 'Forbidden origin' });
+    if (!getSession(req) || !(await memberAuth.read()).activeAccountId) return json(res, 401, { error: 'Sign in to your Swttch account.' });
     if (!backend.port) return json(res, 503, { error: 'Backend unavailable' });
     const headers = { ...req.headers, host: `127.0.0.1:${backend.port}` };
     delete headers.cookie;
@@ -717,12 +744,15 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
     req.on('aborted', () => upstream.destroy());
     req.pipe(upstream);
   }
-  function upgrade(req, socket, head) {
+  async function upgrade(req, socket, head) {
     const path = new URL(req.url, `http://${req.headers.host}`).pathname;
     if (!['/ws', '/logs', '/rpc'].includes(path)) return; // Vite owns its own HMR upgrade.
     if (!allowed(req) || !backend.port) { socket.destroy(); return; }
+    if (!getSession(req) || !(await memberAuth.read()).activeAccountId) { socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n'); return; }
     const headers = { ...req.headers, host: `127.0.0.1:${backend.port}` };
     delete headers.cookie;
+    headers['x-swttch-member-authority'] = `http://127.0.0.1:${port}${API_PATH.MEMBER_ENTITLEMENT_AUTHORITY}`;
+    headers['x-ccg-token'] = backend.token;
     const upstream = request({ host: '127.0.0.1', port: backend.port, path: req.url, headers });
     upstream.on('upgrade', (response, peer, peerHead) => {
       socket.write(`HTTP/1.1 101 Switching Protocols\r\n${Object.entries(response.headers).map(([key, value]) => `${key}: ${value}`).join('\r\n')}\r\n\r\n`);
@@ -741,11 +771,11 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
     const path = req.url.split('?')[0];
     if (path.startsWith('/desktop-api/')) { void api(req, res).catch(() => json(res, 500, { error: 'Local service failure' })); return; }
     if (isShellSettingsRequest(req.url) || path === PATH.HOME || (path === PATH.PROJECTS || path.startsWith(PATH.PROJECTS + '/')) || path === '/index.html' || ['/src/', '/@', '/node_modules/', '/desktop-assets/'].some(prefix => path.startsWith(prefix))) return next();
-    proxy(req, res);
+    void proxy(req, res).catch(() => { if (!res.headersSent) json(res, 503, { error: 'Member status unavailable' }); else res.destroy(); });
   }
   return {
     home, start, middleware,
-    bind(server) { port = server.address().port; if (!boundServers.has(server)) { boundServers.add(server); server.on('upgrade', upgrade); } },
+    bind(server) { port = server.address().port; if (!boundServers.has(server)) { boundServers.add(server); server.on('upgrade', (req, socket, head) => { void upgrade(req, socket, head).catch(() => socket.destroy()); }); } },
     async stop() {
       stopping = true; clearInterval(settingsTimer); terminals.stop(); unsubscribeBackend(); folderDialog.stop();
       for (const res of streams.keys()) res.end();

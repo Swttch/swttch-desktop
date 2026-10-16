@@ -7,8 +7,8 @@ const { isShellSettingsRequest } = require('./settings-navigation.mjs');
 const { PATH } = require('./paths.mjs');
 const { API_PORT } = require('./ports.cjs');
 
-async function startHost({ port = API_PORT, home, allowedOrigins = [], backend, subscribe } = {}) {
-  const service = createLocalService({ home, allowedOrigins, backend, subscribe });
+async function startHost({ port = API_PORT, home, allowedOrigins = [], backend, subscribe, memberAuth } = {}) {
+  const service = createLocalService({ home, allowedOrigins, backend, subscribe, memberAuth });
   const renderer = resolve(__dirname, '../renderer/dist');
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
   const server = createServer((req, res) => service.middleware(req, res, async () => {

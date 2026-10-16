@@ -75,7 +75,7 @@ test('launcher attaches only to an authenticated existing backend and never stop
   let authenticated = false;
   const server = createServer((req, res) => {
     res.setHeader('Content-Type', 'application/json');
-    if (req.url === '/version') return res.end('{"version":"0.34.0"}');
+    if (req.url === '/version') return res.end('{"version":"0.34.0","capabilities":{"desktopMemberEntitlement":true}}');
     authenticated = req.headers['x-ccg-token'] === 'test-token';
     res.writeHead(authenticated ? 200 : 401); res.end('{}');
   });
@@ -90,6 +90,14 @@ test('launcher attaches only to an authenticated existing backend and never stop
   assert.equal(authenticated, true); assert.equal(backend.child, null);
   await backend.stop();
   assert.equal((await fetch(`http://127.0.0.1:${port}/version`)).status, 200);
+});
+
+test('an older running backend cannot silently apply plugin rights to Desktop members', async t => {
+  const server = createServer((_req, res) => { res.setHeader('Content-Type', 'application/json'); res.end('{"version":"0.34.0"}'); });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const backend = new Backend({ runtime: '/missing', token: 'fixture', port: server.address().port });
+  await assert.rejects(backend.start(), /회원 권한/);
 });
 
 test('session URLs always retain absolute workingDir for new and existing sessions on the fixed webview port', () => {
@@ -154,9 +162,17 @@ test('host shutdown closes upgraded WebSocket clients without waiting for their 
   await new Promise(resolve => upstream.listen(0, '127.0.0.1', resolve));
   t.after(() => { for (const socket of sockets) socket.destroy(); upstream.close(); });
   const backend = { token: 'test-token', port: upstream.address().port, async start() {}, async stop() {} };
-  const host = await startHost({ port: 0, home, backend, subscribe: () => () => {} });
-  const client = new WebSocket('ws://127.0.0.1:' + host.port + '/ws');
-  client.onerror = () => {};
-  await new Promise((resolve, reject) => { client.onopen = resolve; client.onerror = reject; });
+  const host = await startHost({ port: 0, home, backend, subscribe: () => () => {}, memberAuth: { read: async () => ({ activeAccountId: 'fixture-member', accounts: [{ id: 'fixture-member', entitlement: { plan: 'free' } }] }) } });
+  const bootstrap = await fetch(`http://127.0.0.1:${host.port}/desktop-api/sessions`, { method: 'POST', headers: { 'x-swttch-client': 'web' } });
+  await bootstrap.json();
+  await new Promise((resolve, reject) => {
+    const req = require('node:http').request({ host: '127.0.0.1', port: host.port, path: '/ws', headers: {
+      cookie: bootstrap.headers.get('set-cookie').split(';')[0], Upgrade: 'websocket', Connection: 'Upgrade',
+      'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', 'Sec-WebSocket-Version': '13',
+    } });
+    req.on('upgrade', (_response, socket) => { socket.on('error', () => {}); resolve(); });
+    req.on('response', response => { response.resume(); reject(new Error('Upgrade rejected')); });
+    req.on('error', reject); req.end();
+  });
   await Promise.race([host.stop(), new Promise((_, reject) => { const timer = setTimeout(() => reject(new Error('upgraded client blocked shutdown')), 2000); timer.unref(); })]);
 });

@@ -15,7 +15,7 @@ test('active views can switch project context without accepting a session from a
   const uid1 = '11111111-1111-4111-8111-111111111111', uid2 = '22222222-2222-4222-8222-222222222222';
   store.sessionRepository.upsert(uid1, { projectId: one.id }); store.sessionRepository.upsert(uid2, { projectId: two.id });
   store.close();
-  const service = createLocalService({ home, backend: { port: 19836, token: 'fixture', async start() {}, async stop() {} }, subscribe: () => () => {}, folderDialog: { stop() {} } });
+  const service = createLocalService({ memberAuth: { read: async () => ({ activeAccountId: 'fixture-member', accounts: [{ id: 'fixture-member', entitlement: { plan: 'free', benefits: [] } }] }) }, home, backend: { port: 19836, token: 'fixture', async start() {}, async stop() {} }, subscribe: () => () => {}, folderDialog: { stop() {} } });
   const server = createServer((req, res) => service.middleware(req, res, () => res.end()));
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve)); service.bind(server);
   t.after(async () => { await service.stop(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); rmSync(home, { recursive: true, force: true }); });

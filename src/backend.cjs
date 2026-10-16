@@ -31,6 +31,7 @@ class Backend {
       let version;
       try { version = await existing.json(); } catch { /* Foreign server. */ }
       if (!existing.ok || typeof version?.version !== 'string') throw new Error('고정 웹뷰 포트를 다른 서비스가 사용 중입니다.');
+      if (version.capabilities?.desktopMemberEntitlement !== true) throw new Error('실행 중인 채팅 서버가 Swttch 회원 권한을 지원하지 않습니다. 기존 앱을 종료하고 최신 버전으로 다시 실행해 주세요.');
       const status = await fetch(`http://127.0.0.1:${this.targetPort}/internal/status`, { headers: { 'x-ccg-token': this.token }, signal: AbortSignal.timeout(1500) });
       if (!status.ok) throw new Error('실행 중인 CCG 백엔드의 인증을 확인하지 못했습니다.');
       this.port = this.targetPort;

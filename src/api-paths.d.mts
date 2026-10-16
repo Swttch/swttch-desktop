@@ -1,4 +1,10 @@
 export const API_PATH: {
+  readonly MEMBER_ENTITLEMENT_AUTHORITY: '/desktop-api/internal/member-entitlement';
+  readonly MEMBER_ACCOUNTS: '/desktop-api/member-accounts';
+  readonly MEMBER_ACTIVE_ACCOUNT: '/desktop-api/member-accounts/active';
+  readonly MEMBER_AUTH_CONFIG: '/desktop-api/member-accounts/auth-config';
+  readonly MEMBER_AUTH_REQUESTS: '/desktop-api/member-accounts/auth-requests';
+  readonly MEMBER_AUTH_POLLS: '/desktop-api/member-accounts/auth-polls';
   readonly CLAUDE_AUTO_UPDATE: '/desktop-api/providers/claude-code/auto-update';
   readonly CLAUDE_CONFIG_DIRECTORY: '/desktop-api/providers/claude-code/config-directory';
   readonly CLAUDE_NONESSENTIAL_TRAFFIC: '/desktop-api/providers/claude-code/nonessential-traffic';

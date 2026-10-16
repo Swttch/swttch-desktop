@@ -1,0 +1,101 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { mkdtempSync, rmSync, readFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { openStore } = require('../src/store.cjs');
+
+test('device sign-in stores verified accounts, keeps tokens off the renderer and restores account selection', async t => {
+  const { createMemberAuth } = require('../src/member-auth.cjs');
+  const home = mkdtempSync(join(tmpdir(), 'swttch-auth-'));
+  const store = openStore(home);
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
+  const requests = [];
+  const transport = async (path, options) => {
+    requests.push({ path, options });
+    if (path === '/api/auth/config') return { ready: true, providers: { google: true, github: false, email: true } };
+    if (path === '/api/auth/device/code') return { device_code: 'private-device-code', user_code: 'ABCD-EFGH', verification_uri_complete: 'https://just-swttch.com/login?user_code=ABCD-EFGH', interval: 0, expires_in: 300 };
+    if (path === '/api/auth/device/token') return { access_token: 'private-session-token' };
+    if (path === '/api/members/me') return { id: 'member-a', email: 'a@example.com', name: 'Alice', avatarUrl: null, expiresAt: new Date(Date.now() + 86400000).toISOString() };
+    if (path === '/api/members/me/entitlement') return { plan: 'free', benefits: [] };
+    return { success: true };
+  };
+  const auth = createMemberAuth({ home, accounts: store.memberAccounts, transport, pluginHome: join(home, 'no-plugin') });
+  const pending = await auth.begin('local-client');
+  assert.equal(pending.userCode, 'ABCD-EFGH');
+  assert.ok(!JSON.stringify(pending).includes('private-device-code'));
+  await assert.rejects(auth.poll('different-client', pending.id));
+  const result = await auth.poll('local-client', pending.id);
+  assert.equal(result.activeAccountId, 'member-a');
+  assert.ok(!JSON.stringify(result).includes('private-session-token'));
+  assert.ok(!readFileSync(join(home, 'member-sessions.enc'), 'utf8').includes('private-session-token'));
+  const reopened = createMemberAuth({ home, accounts: store.memberAccounts, transport, pluginHome: join(home, 'no-plugin') });
+  assert.equal((await reopened.read()).activeAccountId, 'member-a');
+  await reopened.logout('member-a');
+  assert.equal((await reopened.read()).activeAccountId, null);
+  assert.ok(requests.some(request => request.path === '/api/auth/sign-out'));
+});
+
+test('failed or cancelled authentication cannot add an account', async t => {
+  const { createMemberAuth } = require('../src/member-auth.cjs');
+  const home = mkdtempSync(join(tmpdir(), 'swttch-auth-fail-'));
+  const store = openStore(home);
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
+  const auth = createMemberAuth({ home, accounts: store.memberAccounts, pluginHome: join(home, 'no-plugin'), transport: async () => { throw new Error('Network unavailable'); } });
+  await assert.rejects(auth.begin('client'), /Network unavailable/);
+  assert.deepEqual(store.memberAccounts.read(), { activeAccountId: null, accounts: [] });
+  assert.equal((await auth.read()).activeAccountId, null);
+});
+
+test('status reads revalidate after 24 hours, retain rights offline and revoke explicitly invalid sessions', async t => {
+  const { createMemberAuth } = require('../src/member-auth.cjs');
+  const home = mkdtempSync(join(tmpdir(), 'swttch-auth-refresh-'));
+  const store = openStore(home);
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
+  let now = Date.now(), checks = 0, offline = false, invalid = false;
+  t.mock.method(Date, 'now', () => now);
+  const transport = async path => {
+    if (path.endsWith('/device/code')) return { device_code: 'device', user_code: 'ABCD', expires_in: 300 };
+    if (path.endsWith('/device/token')) return { access_token: 'token' };
+    if (path === '/api/members/me') {
+      if (invalid) throw Object.assign(new Error('Expired'), { status: 401 });
+      if (offline) throw new Error('Offline');
+      return { id: 'a', email: 'a@example.test', expiresAt: new Date(now + 30 * 86400000).toISOString() };
+    }
+    if (path.endsWith('/entitlement')) { checks++; return { plan: 'paid-test', benefits: [] }; }
+  };
+  const auth = createMemberAuth({ home, accounts: store.memberAccounts, transport, pluginHome: join(home, 'absent') });
+  await auth.poll('client', (await auth.begin('client')).id);
+  await auth.read(); assert.equal(checks, 1);
+  now += 86400000;
+  await auth.read(); assert.equal(checks, 2);
+  now += 86400000; offline = true;
+  assert.equal((await auth.read()).accounts[0].entitlement.plan, 'paid-test');
+  offline = false; invalid = true;
+  assert.equal((await auth.read()).activeAccountId, null);
+});
+
+test('an expired selected session falls back to another signed-in account without another login', async t => {
+  const { createMemberAuth } = require('../src/member-auth.cjs');
+  const home = mkdtempSync(join(tmpdir(), 'swttch-auth-expiry-'));
+  const store = openStore(home);
+  t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
+  let now = Date.now(), current = 'a';
+  const started = now;
+  t.mock.method(Date, 'now', () => now);
+  const transport = async (path, options) => {
+    if (path.endsWith('/device/code')) return { device_code: current, user_code: 'ABCD', expires_in: 300 };
+    if (path.endsWith('/device/token')) return { access_token: options.body.device_code };
+    if (path === '/api/members/me') return { id: options.token, email: options.token + '@example.test', expiresAt: new Date(started + (options.token === 'a' ? 3600000 : 7200000)).toISOString() };
+    if (path.endsWith('/entitlement')) return { plan: 'free', benefits: [] };
+    return {};
+  };
+  const auth = createMemberAuth({ home, accounts: store.memberAccounts, transport, pluginHome: join(home, 'absent') });
+  await auth.poll('client', (await auth.begin('client')).id);
+  current = 'b'; await auth.poll('client', (await auth.begin('client')).id);
+  await auth.select('a');
+  now += 3600001;
+  const restored = await auth.read();
+  assert.equal(restored.activeAccountId, 'b');
+  assert.deepEqual(restored.accounts.map(account => account.id), ['b']);
+});
