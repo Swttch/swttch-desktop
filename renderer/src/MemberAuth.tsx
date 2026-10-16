@@ -176,8 +176,9 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
   });
   function changeMode(next: EmailMode) { setMode(next); setPassword(''); setConfirmation(''); setOtp(''); setNotice(''); emailAuth.reset(); }
   const [pending, setPending] = useState<MemberLoginRequest>();
+  const [pendingProvider, setPendingProvider] = useState('');
   const config = useQuery({ queryKey: ['desktop', 'member-auth-config'], queryFn: desktopApi.memberAuthConfig });
-  const start = useMutation({ mutationFn: desktopApi.beginMemberLogin, onSuccess: request => { setPending(request); window.open(request.url, '_blank', 'noopener,noreferrer'); } });
+  const start = useMutation({ mutationFn: desktopApi.beginMemberLogin, onSuccess: (request, provider) => { setPendingProvider(provider === 'google' ? 'Google' : provider === 'github' ? 'GitHub' : ''); setPending(request); window.open(request.url, '_blank', 'noopener,noreferrer'); } });
   const poll = useQuery({ queryKey: ['desktop', 'member-login', pending?.id], queryFn: () => desktopApi.pollMemberLogin(pending!.id), enabled: Boolean(pending), refetchInterval: Math.max(1000, (pending?.interval || 5) * 1000), retry: false });
   useEffect(() => {
     if (!poll.data || poll.data.pending || !poll.data.activeAccountId) return;
@@ -193,10 +194,9 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
     <div className="member-auth-form-column">
       <div className="member-auth-brand"><img src={appIcon} alt="" width={36} height={36} /><span>Swttch</span></div>
       <section className="member-auth-form">
-      <h1 className="text-[1.75rem] leading-snug font-semibold tracking-tight">{t(mode === EmailMode.SignUp ? 'Create your Swttch account' : mode === EmailMode.Verify ? 'Verify your email' : mode === EmailMode.Reset ? 'Reset your password' : memberGreeting(hour, canCancel))}</h1>
+      <h1 className="text-[1.75rem] leading-snug font-semibold tracking-tight">{pending ? t('Signing in with {{provider}}…', { provider: pendingProvider || t('your browser') }) : t(mode === EmailMode.SignUp ? 'Create your Swttch account' : mode === EmailMode.Verify ? 'Verify your email' : mode === EmailMode.Reset ? 'Reset your password' : memberGreeting(hour, canCancel))}</h1>
       {pending ? <div className="mt-9 space-y-4">
-        <p role="status">{t('Complete sign-in in your browser.')}</p><p className="text-2xl font-semibold tracking-widest">{pending.userCode}</p>
-        <p className="text-sm text-muted">{t('Check that this code matches the one in your browser.')}</p>
+        <p role="status" className="text-sm leading-6 text-muted">{t('Complete sign-in in the browser that opened. You will return to Swttch automatically.')}</p>
         {!poll.isError && <a className="block rounded-lg bg-foreground px-4 py-3 text-center font-medium text-canvas" href={pending.url} target="_blank" rel="noreferrer">{t('Open browser again')}</a>}
         <button type="button" className="rounded-lg bg-selected px-4 py-2" onClick={() => void cancel()}>{t(poll.isError ? 'Try again' : 'Cancel sign-in')}</button>
       </div> : <div className="mt-8 space-y-5 text-start">

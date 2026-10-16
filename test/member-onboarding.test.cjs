@@ -72,7 +72,8 @@ for (const legacy of [false, true]) test(`start and browser-wait screens focus o
   assert.doesNotMatch(document.body.textContent, /무료 플랜|에이전트 계정/);
   await f.begin();
   assert.equal(f.opened.length, 1);
-  assert.match(document.body.textContent, /ABCD1234/);
+  assert.doesNotMatch(document.body.textContent, /ABCD1234|같은지 확인/);
+  assert.match(document.querySelector('h1').textContent, /Google.*로그인/);
   assert.doesNotMatch(document.body.textContent, /JetBrains|제트브레인|플러그인|라이선스|Allround|올라운더/);
   assert.deepEqual(f.notices, []);
 });
@@ -206,4 +207,11 @@ test('review profiles include names and local portraits without dot indicators',
  assert.match(review.textContent, /박지나/);
  assert.match(review.querySelector('img').getAttribute('src'), /jina-park/);
  assert.equal(document.querySelector('.member-review-dots'), null);
+});
+
+test('GitHub browser wait names the selected provider without showing a device code', async t => {
+ const f = await fixture(t, false, null);
+ await React.act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === 'GitHub로 계속').click()); await f.flush();
+ assert.match(document.querySelector('h1').textContent, /GitHub.*로그인/);
+ assert.doesNotMatch(document.body.textContent, /ABCD1234|같은지 확인/);
 });

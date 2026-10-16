@@ -3,7 +3,7 @@
 const { i18n: runtime } = require('../src/interface-i18n.mjs');
 const { interfaceCatalogs } = require('../src/interface-copy.mjs');
 module.exports = {
-  t: key => String(runtime.getFixedT('ko', 'shell')(key)),
+  t: (key, options) => String(runtime.getFixedT('ko', 'shell')(key, options)),
   useShellTranslation: () => ({ i18n: { language: 'ko' } }),
   useSettingsCopy: () => interfaceCatalogs.ko,
   i18n: { changeLanguage() {} },
