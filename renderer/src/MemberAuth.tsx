@@ -6,6 +6,7 @@ import { queryClient } from './query-client';
 import { t, i18n, useShellTranslation } from './i18n';
 import { settingsStore, useSettingsStore } from './settings/store';
 import { interfaceLocale, interfaceDirection } from '../../src/interface-languages.mjs';
+import appIcon from '../../assets/app-icon.png';
 
 const key = ['desktop', 'member-accounts'] as const;
 const MemberContext = createContext({ data: undefined as MemberAccounts | undefined, addAccount: () => {}, select: (_id: string) => {}, logout: (_id: string) => {}, busy: false, error: '' });
@@ -42,17 +43,15 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
   const available = config.data?.ready && Object.values(config.data.providers).some(Boolean);
   async function cancel() { if (pending) await desktopApi.cancelMemberLogin(pending.id); setPending(undefined); }
   return <main className="flex min-h-full items-center justify-center px-8 py-16 text-foreground">
-    <section className="w-full max-w-[30rem]">
-      <p className="mb-10 text-xl font-semibold">Swttch</p>
-      <h1 className="text-[2rem] leading-tight font-semibold">{t('Welcome to Swttch')}</h1>
-      <p className="mt-5 leading-7 text-muted">{t('Sign in or create your Swttch account to start working. Basic features are available on the free plan.')}</p>
-      <p className="mt-3 text-sm leading-6 text-muted">{t('Your Swttch account is separate from your agent accounts.')}</p>
+    <section className="w-full max-w-[30rem] text-center">
+      <img src={appIcon} alt="" width={56} height={56} className="mx-auto mb-7 h-16 w-16 rounded-2xl" />
+      <h1 className="text-[1.75rem] leading-snug font-semibold tracking-tight">{t('Welcome to Swttch')}</h1>
       {pending ? <div className="mt-9 space-y-4">
         <p role="status">{t('Complete sign-in in your browser.')}</p><p className="text-2xl font-semibold tracking-widest">{pending.userCode}</p>
         <p className="text-sm text-muted">{t('Check that this code matches the one in your browser.')}</p>
         {!poll.isError && <a className="block rounded-lg bg-foreground px-4 py-3 text-center font-medium text-canvas" href={pending.url} target="_blank" rel="noreferrer">{t('Open browser again')}</a>}
         <button type="button" className="rounded-lg bg-selected px-4 py-2" onClick={() => void cancel()}>{t(poll.isError ? 'Try again' : 'Cancel sign-in')}</button>
-      </div> : <button type="button" className="mt-9 w-full rounded-lg bg-foreground px-5 py-3 font-medium text-canvas disabled:opacity-40" disabled={!available || start.isPending} onClick={() => start.mutate()}>{t(start.isPending ? 'Opening sign-in…' : 'Sign in or create an account')}</button>}
+      </div> : <button type="button" className="mx-auto mt-8 block min-h-[44px] w-full max-w-[24rem] rounded-lg bg-foreground px-5 py-3 font-medium text-canvas transition-colors hover:bg-foreground/90 disabled:opacity-40" disabled={!available || start.isPending} onClick={() => start.mutate()}>{t(start.isPending ? 'Opening sign-in…' : 'Sign in or create an account')}</button>}
       {(start.error || poll.error || config.error) && <p className="mt-4 text-sm text-red-300" role="alert">{(start.error || poll.error || config.error)?.message}</p>}
       {config.data && !available && <p className="mt-4 text-sm leading-6 text-muted" role="status">{t('Sign-in is being configured. Please try again later.')}</p>}
       {canCancel && <button type="button" className="mt-6 text-sm text-muted underline underline-offset-4" onClick={() => { void cancel(); onClose(); }}>{t('Back to your workspace')}</button>}

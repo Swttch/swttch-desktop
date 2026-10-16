@@ -34,6 +34,7 @@ async function fixture(t, legacyInstallation, licenseLink) {
   const general = { language: 'korean', direction: 'auto' };
   const state = { values: { general }, load: async () => {} };
   loaded.require = name => {
+    if (name.endsWith('/app-icon.png')) return { default: 'app-icon.png' };
     if (name === './api') return { desktopApi: api };
     if (name === './query-client') return { queryClient };
     if (name === './settings/store') return { settingsStore: { getState: () => state }, useSettingsStore: selector => selector(state) };
@@ -58,6 +59,7 @@ for (const legacy of [false, true]) test(`start and browser-wait screens focus o
   const f = await fixture(t, legacy, null);
   assert.equal(document.querySelector('h1').textContent, 'Swttch에 오신 것을 환영합니다');
   assert.doesNotMatch(document.body.textContent, /JetBrains|제트브레인|플러그인|라이선스|Allround|올라운더/);
+  assert.doesNotMatch(document.body.textContent, /무료 플랜|에이전트 계정/);
   await f.begin();
   assert.equal(f.opened.length, 1);
   assert.match(document.body.textContent, /ABCD1234/);
