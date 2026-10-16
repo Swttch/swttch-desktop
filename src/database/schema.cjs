@@ -44,4 +44,12 @@ const workspaces = sqliteTable('workspaces', {
   sessionId: text('session_id'),
 });
 const deviceSettings = sqliteTable('device_settings', { id: text('id').primaryKey(), revision: integer('revision').notNull(), values: text('values_json', { mode: 'json' }).notNull() });
-module.exports = { deviceSettings, workspaces, projects, projectRelations, sessions, sessionRelations };
+const memberAccounts = sqliteTable('member_accounts', {
+  id: text('id').primaryKey(), email: text('email').notNull(), name: text('name'), avatarUrl: text('avatar_url'),
+  lastSelected: integer('last_selected').notNull(),
+});
+const memberAccountSelection = sqliteTable('member_account_selection', {
+  id: text('id').primaryKey(),
+  activeAccountId: text('active_account_id').references(() => memberAccounts.id, { onDelete: 'set null' }),
+});
+module.exports = { memberAccounts, memberAccountSelection, deviceSettings, workspaces, projects, projectRelations, sessions, sessionRelations };

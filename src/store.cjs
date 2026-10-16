@@ -5,11 +5,13 @@ const { ProjectRepository } = require('./database/project.repository.cjs');
 const { SessionRepository } = require('./database/session.repository.cjs');
 
 const { SettingsRepository } = require('./database/settings.repository.cjs');
+const { MemberAccountRepository } = require('./database/member-account.repository.cjs');
 
 function openStore(home) {
   const connection = openDatabase(home);
   const projects = new ProjectRepository(connection.db);
   return {
+    memberAccounts: new MemberAccountRepository(connection.db),
     settings: new SettingsRepository(connection.db),
     sessionRepository: new SessionRepository(connection.db),
     workspace: () => connection.db.select().from(workspaces).where(eq(workspaces.id, 'desktop')).get(),
