@@ -21,7 +21,7 @@ export function MemberAuth({ children }: { children: ReactNode }) {
   const action = useMutation({ mutationFn: ({ id, logout }: { id: string; logout: boolean }) => logout ? desktopApi.logoutMemberAccount(id) : desktopApi.selectMemberAccount(id), onSuccess: data => queryClient.setQueryData(key, data) });
   const active = Boolean(query.data?.activeAccountId);
   return <MemberContext.Provider value={{ data: query.data, addAccount: () => setAdding(true), select: id => action.mutate({ id, logout: false }), logout: id => action.mutate({ id, logout: true }), busy: action.isPending, error: action.error?.message || '' }}>
-    {everSignedIn.current && <div className="h-full" hidden={!active}>{children}</div>}
+    {everSignedIn.current && <div className="h-full" hidden={!active} inert={adding || !active}>{children}</div>}
     {query.isPending ? <main className="grid h-dvh place-items-center bg-canvas text-muted" role="status">{t('Checking your Swttch account…')}</main> : query.isError ? <main className="grid h-dvh place-items-center bg-canvas text-foreground"><div><p role="alert">{query.error.message}</p><button type="button" className="mt-4 rounded-lg bg-selected px-4 py-2" onClick={() => void query.refetch()}>{t('Try again')}</button></div></main> : (!active || adding) && <div className={active ? 'fixed inset-0 z-[100] overflow-y-auto bg-canvas' : 'h-dvh overflow-y-auto bg-canvas'}><MemberSignIn legacy={Boolean(query.data?.legacyInstallation)} canCancel={active} onClose={() => setAdding(false)} /></div>}
   </MemberContext.Provider>;
 }

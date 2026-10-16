@@ -12,7 +12,7 @@ Swttch Desktop is licensed under the [GNU Affero General Public License v3.0](LI
 - [디자인 시스템](DESIGN.md) · [UI 플레이북](docs/design-playbook.md)
 
 현재는 **실행 가능한 개발 프리뷰**다. React 셸이 상단바·왼쪽 레일·중간 프로젝트/세션 사이드바·작업 영역을 구성하고, 기존 React 채팅 앱을 iframe에 담는다. 외부 탭바는 기본으로 표시하지 않는다.
-Google·GitHub·이메일 로그인, 기존 계정 연동, 중앙 API, 설치 패키지는 아직 구현하지 않았다. 이 프리뷰는 필수 앱 로그인까지 포함한 전체 MVP 완료가 아니다.
+Swttch sign-in is required. Google, GitHub, and verified email/password accounts use the central API; saved accounts can be switched without closing work. Eligible legacy Allround licenses link automatically after sign-in. Commercial plan configuration and signed installation packages remain pending.
 **localhost 브라우저도 실제 실행 환경이다.** 셸 공통 기능은 Node.js HTTP API를 사용하며, 일반 프론트 구현·검증은 Codex 브라우저에서 진행한다. 전환 후 브라우저의 프로젝트 열기와 실제 CLI 응답은 확인했고, Electron 전용 호스트 통합은 별도 검증 대상이다.
 
 ## 실행
