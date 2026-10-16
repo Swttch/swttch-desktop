@@ -29,3 +29,14 @@ test('development launch uses a separately branded bundle and leaves the origina
   assert.equal(prepareDevApp(options), executable);
   assert.equal(signed.length, 1, 'unchanged development bundles must reuse the prepared cache');
 });
+
+test('normal app launch uses the branded executable and preserves launch arguments', t => {
+ const { launchApp } = require('../scripts/start.cjs');
+ const calls = [];
+ const child = { once() {}, on() {} };
+ const result = launchApp({ root: '/workspace/swttch', platform: 'darwin', electronExecutable: '/runtime/Electron', prepareApp: () => '/cache/Swttch.app/Contents/MacOS/Electron', spawnProcess: (file, args, options) => { calls.push({ file, args, options }); return child; }, args: ['--example'] });
+ assert.equal(result, child);
+ assert.equal(calls[0].file, '/cache/Swttch.app/Contents/MacOS/Electron');
+ assert.deepEqual(calls[0].args, ['/workspace/swttch', '--example']);
+ assert.equal(calls[0].options.env.ELECTRON_RUN_AS_NODE, undefined);
+});
