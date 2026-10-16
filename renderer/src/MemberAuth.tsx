@@ -9,16 +9,65 @@ import { interfaceLocale, interfaceDirection } from '../../src/interface-languag
 import appIcon from '../../assets/app-icon.png';
 import googleIcon from '../../assets/auth/google-g.png';
 import githubIcon from '../../assets/auth/github-white.svg';
-import desertBackground from '../../assets/auth/backgrounds/desert.jpg';
-import forestBackground from '../../assets/auth/backgrounds/forest.jpg';
-import starsBackground from '../../assets/auth/backgrounds/stars.jpg';
+import { memberGreeting } from '../../src/member-greeting.mjs';
 
-const backgrounds = [
-  { src: desertBackground, author: 'Pete Alexopoulos', url: 'https://unsplash.com/photos/a-red-sand-dune-4W5hKx7v7MM' },
-  { src: forestBackground, author: 'Dave Hoefler', url: 'https://unsplash.com/photos/forest-covered-with-fogs-rcE3_D-u2NE' },
-  { src: starsBackground, author: 'Nathan Anderson', url: 'https://unsplash.com/photos/night-sky-full-of-stars-OQKQzw4o8cU' },
+const exampleReviews = [
+  { quote: 'My conversations and projects finally have a place together. It is easier to pick up where I left off.', role: 'Independent developer', initials: 'JD' },
+  { quote: 'A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.', role: 'Full-stack developer', initials: 'MK' },
+  { quote: 'Less jumping between windows. More room to focus on the thing I am building.', role: 'Product engineer', initials: 'AL' },
 ];
-const background = backgrounds[Math.floor(Math.random() * backgrounds.length)];
+
+function ExampleReviews() {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [engaged, setEngaged] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [canPlay, setCanPlay] = useState(false);
+  useEffect(() => {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const narrow = window.matchMedia?.('(max-width: 720px)');
+    const update = () => setCanPlay(!document.hidden && !reduced?.matches && !narrow?.matches);
+    update();
+    document.addEventListener('visibilitychange', update);
+    reduced?.addEventListener('change', update);
+    narrow?.addEventListener('change', update);
+    return () => {
+      document.removeEventListener('visibilitychange', update);
+      reduced?.removeEventListener('change', update);
+      narrow?.removeEventListener('change', update);
+    };
+  }, []);
+  useEffect(() => {
+    if (!canPlay || paused || engaged || focused) return;
+    const timer = window.setTimeout(() => setIndex(value => (value + 1) % exampleReviews.length), 7000);
+    return () => window.clearTimeout(timer);
+  }, [canPlay, paused, engaged, focused, index]);
+  const move = (offset: number) => setIndex(value => (value + offset + exampleReviews.length) % exampleReviews.length);
+  return <aside data-review-carousel className="member-reviews" aria-label={t('Example reviews')} aria-roledescription={t('Carousel')}
+    onMouseEnter={() => setEngaged(true)} onMouseLeave={() => setEngaged(false)}
+    onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
+    <div className="member-review-window">
+      <div className="member-review-track" style={{ transform: `translateX(${(document.documentElement.dir === 'rtl' ? 1 : -1) * index * 100}%)` }} aria-live="off">
+        {exampleReviews.map((review, reviewIndex) => <figure key={review.initials} className="member-review" data-review-active={reviewIndex === index} aria-hidden={reviewIndex !== index} inert={reviewIndex !== index}>
+          <svg className="member-review-quote-mark" width="56" height="44" viewBox="0 0 56 44" fill="currentColor" aria-hidden="true"><path d="M0 27C0 12 7 4 22 0v8C13 11 10 16 10 22h12v22H0V27Zm32 0C32 12 39 4 54 0v8c-9 3-12 8-12 14h12v22H32V27Z"/></svg>
+          <blockquote>{t(review.quote)}</blockquote>
+          <figcaption>
+            <span className="member-review-avatar" aria-hidden="true">{review.initials}</span>
+            <span><span className="member-review-role">{t(review.role)}</span><span className="member-review-sample">{t('Example review')}</span></span>
+          </figcaption>
+        </figure>)}
+      </div>
+    </div>
+    <div className="member-review-controls">
+      <div className="member-review-dots">{exampleReviews.map((review, reviewIndex) => <button key={review.initials} type="button" aria-label={t('Show review {{number}}', { number: reviewIndex + 1 })} aria-pressed={reviewIndex === index} onClick={() => setIndex(reviewIndex)}><span /></button>)}</div>
+      <div className="member-review-actions">
+        <button type="button" onClick={() => move(-1)}>{t('Previous review')}</button>
+        <button type="button" onClick={() => setPaused(value => !value)} aria-pressed={paused}>{t(paused ? 'Play automatically' : 'Pause')}</button>
+        <button type="button" onClick={() => move(1)}>{t('Next review')}</button>
+      </div>
+    </div>
+  </aside>;
+}
 
 const key = ['desktop', 'member-accounts'] as const;
 const MemberContext = createContext({ data: undefined as MemberAccounts | undefined, addAccount: () => {}, select: (_id: string) => {}, logout: (_id: string) => {}, busy: false, error: '' });
@@ -90,6 +139,11 @@ export function MemberAuth({ children }: { children: ReactNode }) {
 enum EmailMode { SignIn, SignUp, Verify, Reset }
 function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () => void }) {
   const [mode, setMode] = useState(EmailMode.SignIn);
+  const [hour, setHour] = useState(() => new Date().getHours());
+  useEffect(() => {
+    const timer = window.setInterval(() => setHour(new Date().getHours()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [name, setName] = useState(''), [otp, setOtp] = useState(''), [confirmation, setConfirmation] = useState(''), [notice, setNotice] = useState('');
   const emailAuth = useMutation({
     mutationFn: desktopApi.memberEmailAuth,
@@ -122,7 +176,7 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
     <div className="member-auth-form-column">
       <div className="member-auth-brand"><img src={appIcon} alt="" width={36} height={36} /><span>Swttch</span></div>
       <section className="member-auth-form">
-      <h1 className="text-[1.75rem] leading-snug font-semibold tracking-tight">{t(mode === EmailMode.SignUp ? 'Create your Swttch account' : mode === EmailMode.Verify ? 'Verify your email' : mode === EmailMode.Reset ? 'Reset your password' : 'Sign in to Swttch')}</h1>
+      <h1 className="text-[1.75rem] leading-snug font-semibold tracking-tight">{t(mode === EmailMode.SignUp ? 'Create your Swttch account' : mode === EmailMode.Verify ? 'Verify your email' : mode === EmailMode.Reset ? 'Reset your password' : memberGreeting(hour, canCancel))}</h1>
       {pending ? <div className="mt-9 space-y-4">
         <p role="status">{t('Complete sign-in in your browser.')}</p><p className="text-2xl font-semibold tracking-widest">{pending.userCode}</p>
         <p className="text-sm text-muted">{t('Check that this code matches the one in your browser.')}</p>
@@ -158,9 +212,6 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
       {canCancel && <button type="button" className="mt-6 text-sm text-muted underline underline-offset-4" onClick={() => { void cancel(); onClose(); }}>{t('Back to your workspace')}</button>}
       </section>
     </div>
-    <aside className="member-auth-background">
-      <img data-auth-background src={background.src} alt="" />
-      <a className="member-auth-photo-credit" href={background.url} target="_blank" rel="noreferrer">{background.author} / Unsplash</a>
-    </aside>
+    <ExampleReviews />
   </main>;
 }

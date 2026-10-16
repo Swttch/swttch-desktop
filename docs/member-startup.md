@@ -10,8 +10,13 @@ Only the successful post-sign-in link result mentions a former JetBrains Allroun
 
 The exit moves the central logo to the measured form-header logo position while fading the canvas. The destination logo stays hidden until the shared-element flight completes. Reduced-motion preferences replace spatial motion with a short fade. The shimmer pauses while the document is hidden.
 
-Three locally bundled Unsplash photographs are selected randomly once per renderer load and remain stable across sign-in, signup, and verification screens. Their attribution and source links are recorded in assets/auth/README.md.
+The right pane presents three explicitly labeled example reviews in an automatic carousel; its selected slide persists across sign-in, signup, and verification screens.
 
 ## Verification
 
 Behavior tests cover the two-second minimum, slow initialization, saved-session bypass, new-user copy, post-login license notices, central password-session storage, verification gating, action allowlisting, and local CSRF enforcement. UI review covers the splash, automatic sign-in reveal, signup, and recovery navigation. Production password signup requires a real email verification flow and is not established by the isolated fixture.
+
+
+### Account entry greeting and review panel
+
+The sign-in heading follows local morning/day/evening/night and account-add context. Signup, verification and password recovery retain action-specific titles. The right column uses large sample quotes, restrained initials and a visible “Example review” label, separated from the form by a thin rule. These are illustrative copy, not attributed customer endorsements. Three slides rotate every seven seconds; hover, keyboard focus, hidden documents, narrow screens and reduced motion suspend autoplay. Previous/next, slide selectors and pause controls remain available. The shared splash-to-brand logo transition is unchanged.

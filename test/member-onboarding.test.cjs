@@ -30,6 +30,7 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
   dom.window.setTimeout = (callback, delay) => { const id = ++nextTimer; timers.set(id, { callback, at: now + delay }); return id; };
   dom.window.clearTimeout = id => timers.delete(id);
   async function advance(ms) { now += ms; await React.act(async () => { for (const [id, timer] of timers) if (timer.at <= now) { timers.delete(id); timer.callback(); } }); await flush(); }
+  if (options.reducedMotion) dom.window.matchMedia = query => ({ matches: query.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} });
   dom.window.open = url => { opened.push(url); };
   const filename = join(__dirname, '../renderer/src/MemberAuth.tsx');
   const loaded = new Module(filename, module);
@@ -62,7 +63,8 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
 
 for (const legacy of [false, true]) test(`start and browser-wait screens focus on a new Swttch user (legacy installation: ${legacy})`, async t => {
   const f = await fixture(t, legacy, null);
-  assert.equal(document.querySelector('h1').textContent, 'Swttch 로그인');
+  assert.notEqual(document.querySelector('h1').textContent, 'Swttch 로그인');
+  assert.match(document.querySelector('h1').textContent, /아침|반가워요|저녁|밤/);
   const legalLinks = [...document.querySelectorAll('a')].map(a => a.href);
   assert.ok(legalLinks.includes('https://just-swttch.com/en/desktop/terms'));
   assert.ok(legalLinks.includes('https://just-swttch.com/en/desktop/privacy'));
@@ -126,13 +128,54 @@ test('the GitHub button starts GitHub authentication independently of Google', a
  assert.deepEqual(f.startedProviders, ['github']);
 });
 
-test('the locally bundled background stays unchanged when switching between sign-in and signup', async t => {
+test('example reviews advance automatically, pause, and support manual navigation', async t => {
  const f = await fixture(t, false, null);
- const background = document.querySelector('[data-auth-background]');
- assert.ok(background, 'a decorative background must replace the product preview');
- const source = background.getAttribute('src');
- assert.doesNotMatch(source, /^https?:/);
- const signup = [...document.querySelectorAll('button')].find(button => button.textContent === '회원가입');
- await React.act(async () => signup.click()); await f.flush();
- assert.equal(document.querySelector('[data-auth-background]').getAttribute('src'), source);
+ const current = () => document.querySelector('[data-review-active="true"] blockquote')?.textContent;
+ assert.match(document.querySelector('[data-review-carousel]')?.textContent || '', /예시 리뷰/);
+ const first = current(); assert.ok(first);
+ await f.advance(7000); const second = current(); assert.notEqual(second, first);
+ const button = label => [...document.querySelectorAll('button')].find(b => b.textContent === label);
+ await React.act(async () => button('일시정지').click());
+ await f.advance(14000); assert.equal(current(), second);
+ await React.act(async () => button('다음 리뷰').click()); assert.notEqual(current(), second);
+ const third = current();
+ await React.act(async () => button('회원가입').click()); await f.flush();
+ assert.equal(current(), third);
+ assert.equal(document.querySelector('h1').textContent, 'Swttch 회원가입');
+ await React.act(async () => button('자동 재생').click());
+ await f.advance(7000); assert.notEqual(current(), third);
+});
+
+test('review autoplay pauses while the review area has keyboard focus', async t => {
+ const f = await fixture(t, false, null);
+ const current = () => document.querySelector('[data-review-active="true"] blockquote')?.textContent;
+ const next = [...document.querySelectorAll('button')].find(b => b.textContent === '다음 리뷰');
+ assert.ok(next);
+ await React.act(async () => next.focus());
+ const first = current(); await f.advance(14000); assert.equal(current(), first);
+ await React.act(async () => next.click()); assert.notEqual(current(), first);
+});
+
+test('reduced motion keeps reviews manual and hidden documents stop autoplay', async t => {
+ const f = await fixture(t, false, null, false, { reducedMotion: true });
+ const current = () => document.querySelector('[data-review-active="true"] blockquote')?.textContent;
+ const first = current(); await f.advance(21000); assert.equal(current(), first);
+ const next = [...document.querySelectorAll('button')].find(b => b.textContent === '다음 리뷰');
+ await React.act(async () => next.click()); assert.notEqual(current(), first);
+});
+
+test('a hidden document pauses reviews until it becomes visible again', async t => {
+ const f = await fixture(t, false, null);
+ const current = () => document.querySelector('[data-review-active="true"] blockquote')?.textContent;
+ const first = current();
+ await React.act(async () => {
+   Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+   document.dispatchEvent(new f.dom.window.Event('visibilitychange'));
+ });
+ await f.advance(21000); assert.equal(current(), first);
+ await React.act(async () => {
+   Object.defineProperty(document, 'hidden', { configurable: true, value: false });
+   document.dispatchEvent(new f.dom.window.Event('visibilitychange'));
+ });
+ await f.advance(7000); assert.notEqual(current(), first);
 });
