@@ -63,6 +63,9 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
 for (const legacy of [false, true]) test(`start and browser-wait screens focus on a new Swttch user (legacy installation: ${legacy})`, async t => {
   const f = await fixture(t, legacy, null);
   assert.equal(document.querySelector('h1').textContent, 'Swttch 로그인');
+  const legalLinks = [...document.querySelectorAll('a')].map(a => a.href);
+  assert.ok(legalLinks.includes('https://just-swttch.com/en/desktop/terms'));
+  assert.ok(legalLinks.includes('https://just-swttch.com/en/desktop/privacy'));
   assert.doesNotMatch(document.body.textContent, /JetBrains|제트브레인|플러그인|라이선스|Allround|올라운더/);
   assert.doesNotMatch(document.body.textContent, /무료 플랜|에이전트 계정/);
   await f.begin();
