@@ -21,7 +21,7 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
   const poll = new Promise(resolve => { finish = () => resolve({ ...signedIn, licenseLink }); });
   const api = {
     memberAccounts: () => options.accounts || Promise.resolve(options.signedIn ? signedIn : empty),
-    memberAuthConfig: async () => ({ ready: true, providers: { google: true, github: true } }),
+    memberAuthConfig: async () => ({ ready: true, providers: { google: true, github: true, email: true } }),
     beginMemberLogin: async provider => { startedProviders.push(provider); return ({ id: 'request-a', userCode: 'ABCD1234', url: 'https://just-swttch.com/login?user_code=ABCD1234', interval: 1 }); },
     pollMemberLogin: () => poll,
     cancelMemberLogin: async () => {},
@@ -178,4 +178,32 @@ test('a hidden document pauses reviews until it becomes visible again', async t 
    document.dispatchEvent(new f.dom.window.Event('visibilitychange'));
  });
  await f.advance(7000); assert.notEqual(current(), first);
+});
+
+test('password visibility is reversible and recovery and signup are placed in context', async t => {
+ const f = await fixture(t, false, null);
+ const button = text => [...document.querySelectorAll('button')].find(b => b.textContent === text);
+ const password = document.querySelector('input[autocomplete="current-password"]');
+ const show = document.querySelector('button[aria-label="비밀번호 표시"]');
+ assert.ok(show);
+ await React.act(async () => show.click()); assert.equal(password.type, 'text');
+ await React.act(async () => document.querySelector('button[aria-label="비밀번호 숨기기"]').click()); assert.equal(password.type, 'password');
+ assert.match(document.querySelector('[data-signup-prompt]').textContent, /계정이 없으신가요/);
+ assert.ok(document.querySelector('[data-password-heading]').contains(button('비밀번호를 잊으셨나요?')));
+ assert.match(document.querySelector('footer').textContent, /계속 진행하면/);
+ assert.ok(document.querySelector('footer a[href$="/desktop/terms"]'));
+ await React.act(async () => button('회원가입').click()); await f.flush();
+ const toggles = [...document.querySelectorAll('button[aria-label="비밀번호 표시"]')];
+ assert.equal(toggles.length, 2);
+ await React.act(async () => toggles[1].click());
+ assert.equal(document.querySelector('input[autocomplete="new-password"]').type, 'password');
+ assert.equal(document.querySelectorAll('input[autocomplete="new-password"]')[1].type, 'text');
+});
+
+test('review profiles include names and local portraits without dot indicators', async t => {
+ await fixture(t, false, null);
+ const review = document.querySelector('[data-review-active="true"]');
+ assert.match(review.textContent, /박지나/);
+ assert.match(review.querySelector('img').getAttribute('src'), /jina-park/);
+ assert.equal(document.querySelector('.member-review-dots'), null);
 });

@@ -9,12 +9,15 @@ import { interfaceLocale, interfaceDirection } from '../../src/interface-languag
 import appIcon from '../../assets/app-icon.png';
 import googleIcon from '../../assets/auth/google-g.png';
 import githubIcon from '../../assets/auth/github-white.svg';
+import jinaPortrait from '../../assets/auth/reviews/jina-park.jpg';
+import lucasPortrait from '../../assets/auth/reviews/lucas-martin.jpg';
+import ashaPortrait from '../../assets/auth/reviews/asha-patel.jpg';
 import { memberGreeting } from '../../src/member-greeting.mjs';
 
 const exampleReviews = [
-  { quote: 'My conversations and projects finally have a place together. It is easier to pick up where I left off.', role: 'Independent developer', initials: 'JD' },
-  { quote: 'A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.', role: 'Full-stack developer', initials: 'MK' },
-  { quote: 'Less jumping between windows. More room to focus on the thing I am building.', role: 'Product engineer', initials: 'AL' },
+  { quote: 'My conversations and projects finally have a place together. It is easier to pick up where I left off.', role: 'Independent developer', name: 'Jina Park', image: jinaPortrait },
+  { quote: 'A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.', role: 'Full-stack developer', name: 'Lucas Martin', image: lucasPortrait },
+  { quote: 'Less jumping between windows. More room to focus on the thing I am building.', role: 'Product engineer', name: 'Asha Patel', image: ashaPortrait },
 ];
 
 function ExampleReviews() {
@@ -48,18 +51,18 @@ function ExampleReviews() {
     onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
     <div className="member-review-window">
       <div className="member-review-track" style={{ transform: `translateX(${(document.documentElement.dir === 'rtl' ? 1 : -1) * index * 100}%)` }} aria-live="off">
-        {exampleReviews.map((review, reviewIndex) => <figure key={review.initials} className="member-review" data-review-active={reviewIndex === index} aria-hidden={reviewIndex !== index} inert={reviewIndex !== index}>
+        {exampleReviews.map((review, reviewIndex) => <figure key={review.name} className="member-review" data-review-active={reviewIndex === index} aria-hidden={reviewIndex !== index} inert={reviewIndex !== index}>
           <svg className="member-review-quote-mark" width="56" height="44" viewBox="0 0 56 44" fill="currentColor" aria-hidden="true"><path d="M0 27C0 12 7 4 22 0v8C13 11 10 16 10 22h12v22H0V27Zm32 0C32 12 39 4 54 0v8c-9 3-12 8-12 14h12v22H32V27Z"/></svg>
           <blockquote>{t(review.quote)}</blockquote>
           <figcaption>
-            <span className="member-review-avatar" aria-hidden="true">{review.initials}</span>
-            <span><span className="member-review-role">{t(review.role)}</span><span className="member-review-sample">{t('Example review')}</span></span>
+            <img className="member-review-avatar" src={review.image} alt="" width={42} height={42} />
+            <span><span className="member-review-role">{t(review.name)}</span><span className="member-review-sample">{t(review.role)} · {t('Example review')}</span></span>
           </figcaption>
         </figure>)}
       </div>
     </div>
     <div className="member-review-controls">
-      <div className="member-review-dots">{exampleReviews.map((review, reviewIndex) => <button key={review.initials} type="button" aria-label={t('Show review {{number}}', { number: reviewIndex + 1 })} aria-pressed={reviewIndex === index} onClick={() => setIndex(reviewIndex)}><span /></button>)}</div>
+
       <div className="member-review-actions">
         <button type="button" onClick={() => move(-1)}>{t('Previous review')}</button>
         <button type="button" onClick={() => setPaused(value => !value)} aria-pressed={paused}>{t(paused ? 'Play automatically' : 'Pause')}</button>
@@ -136,6 +139,20 @@ export function MemberAuth({ children }: { children: ReactNode }) {
     </div>
   </MemberContext.Provider>;
 }
+function PasswordInput({ label, value, onChange, autoComplete, recovery }: { label: string; value: string; onChange: (value: string) => void; autoComplete: string; recovery?: ReactNode }) {
+  const [shown, setShown] = useState(false);
+  return <div>
+    <div data-password-heading className="member-password-heading"><label htmlFor={autoComplete === 'current-password' ? 'member-password' : label}>{label}</label>{recovery}</div>
+    <div className="member-password-field">
+      <input id={autoComplete === 'current-password' ? 'member-password' : label} className="member-auth-input" type={shown ? 'text' : 'password'} required minLength={8} maxLength={128} autoComplete={autoComplete} value={value} onChange={event => onChange(event.target.value)} />
+      <button type="button" className="member-password-toggle" aria-label={t(shown ? 'Hide password' : 'Show password')} aria-pressed={shown} onClick={() => setShown(value => !value)}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {shown ? <><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></> : <><path d="m3 3 18 18M10.6 5.1A12 12 0 0 1 12 5c6.5 0 10 7 10 7a18 18 0 0 1-3.1 4M6.2 6.2A20 20 0 0 0 2 12s3.5 7 10 7a12 12 0 0 0 5.8-1.5M9.9 9.9a3 3 0 0 0 4.2 4.2"/></>}
+        </svg>
+      </button>
+    </div>
+  </div>;
+}
 enum EmailMode { SignIn, SignUp, Verify, Reset }
 function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () => void }) {
   const [mode, setMode] = useState(EmailMode.SignIn);
@@ -196,14 +213,14 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
           <fieldset disabled={!config.data?.providers.email || emailAuth.isPending || start.isPending} className="space-y-4 disabled:opacity-50">
           {mode === EmailMode.SignUp && <label className="block text-sm">{t('Name')}<input className="member-auth-input" required autoComplete="name" maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>}
           <label className="block text-sm">{t('Email address')}<input className="member-auth-input" type="email" required autoComplete="username" maxLength={254} readOnly={mode === EmailMode.Verify} value={email} onChange={e => setEmail(e.target.value)} /></label>
-          {(mode === EmailMode.SignIn || mode === EmailMode.SignUp) && <label className="block text-sm">{t('Password')}<input className="member-auth-input" type="password" required minLength={8} maxLength={128} autoComplete={mode === EmailMode.SignUp ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} /></label>}
-          {mode === EmailMode.SignUp && <label className="block text-sm">{t('Confirm password')}<input className="member-auth-input" type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmation} onChange={e => setConfirmation(e.target.value)} /></label>}
+          {(mode === EmailMode.SignIn || mode === EmailMode.SignUp) && <PasswordInput key={mode} label={t('Password')} value={password} onChange={setPassword} autoComplete={mode === EmailMode.SignUp ? 'new-password' : 'current-password'} recovery={mode === EmailMode.SignIn ? <button type="button" className="member-auth-text-link" disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.Reset)}>{t('Forgot password?')}</button> : undefined} />}
+          {mode === EmailMode.SignUp && <PasswordInput label={t('Confirm password')} value={confirmation} onChange={setConfirmation} autoComplete="new-password" />}
           {mode === EmailMode.Verify && <><p className="text-sm text-muted">{t('Enter the verification code sent to your email.')}</p><label className="block text-sm">{t('6-digit code')}<input className="member-auth-input" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)} /></label></>}
           <button className="min-h-12 w-full rounded-lg bg-foreground px-5 py-3 font-medium text-canvas hover:opacity-90" disabled={!available}>{t(emailAuth.isPending ? 'Please wait…' : mode === EmailMode.SignUp ? 'Create an account' : mode === EmailMode.Verify ? 'Verify email' : mode === EmailMode.Reset ? 'Send reset link' : 'Sign in')}</button>
           </fieldset>
         </form>
-        {mode === EmailMode.SignIn ? <div className="flex justify-between gap-4 text-sm text-muted"><button disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignUp)}>{t('Create an account')}</button><button disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.Reset)}>{t('Forgot password?')}</button></div> : <div className="flex justify-between gap-4 text-sm text-muted"><button disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignIn)}>{t('Back to sign-in')}</button>{mode === EmailMode.Verify && <button disabled={emailAuth.isPending} onClick={() => emailAuth.mutate({ action: 'resend', email })}>{t('Resend verification code')}</button>}</div>}
-        <p className="text-center text-xs text-muted"><a href="https://just-swttch.com/en/desktop/terms" target="_blank" rel="noreferrer" className="underline underline-offset-4">{t('Terms of service')}</a><span aria-hidden="true"> · </span><a href="https://just-swttch.com/en/desktop/privacy" target="_blank" rel="noreferrer" className="underline underline-offset-4">{t('Privacy policy')}</a></p>
+        {mode === EmailMode.SignIn ? <p data-signup-prompt className="member-signup-prompt">{t("Don't have an account?")} <button className="member-auth-text-link" disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignUp)}>{t('Create an account')}</button></p> : <div className="flex justify-between gap-4 text-sm text-muted"><button disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignIn)}>{t('Back to sign-in')}</button>{mode === EmailMode.Verify && <button disabled={emailAuth.isPending} onClick={() => emailAuth.mutate({ action: 'resend', email })}>{t('Resend verification code')}</button>}</div>}
+
         {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
         {emailAuth.error && <p role="alert" className="text-sm text-red-300">{emailAuth.error.message}</p>}
       </div>}
@@ -211,6 +228,9 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
       {config.data && !available && <p className="mt-4 text-sm leading-6 text-muted" role="status">{t('Sign-in is being configured. Please try again later.')}</p>}
       {canCancel && <button type="button" className="mt-6 text-sm text-muted underline underline-offset-4" onClick={() => { void cancel(); onClose(); }}>{t('Back to your workspace')}</button>}
       </section>
+      <footer className="member-auth-legal">
+        {t('By continuing, you agree to our')} <a href="https://just-swttch.com/en/desktop/terms" target="_blank" rel="noreferrer">{t('Terms of service')}</a> {t('and')} <a href="https://just-swttch.com/en/desktop/privacy" target="_blank" rel="noreferrer">{t('Privacy policy')}</a>{t('.')}
+      </footer>
     </div>
     <ExampleReviews />
   </main>;

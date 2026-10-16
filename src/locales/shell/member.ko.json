@@ -65,5 +65,13 @@
   "Next review": "다음 리뷰",
   "Pause": "일시정지",
   "Play automatically": "자동 재생",
-  "Show review {{number}}": "{{number}}번째 리뷰 보기"
+  "Don't have an account?": "계정이 없으신가요?",
+  "Show password": "비밀번호 표시",
+  "Hide password": "비밀번호 숨기기",
+  "By continuing, you agree to our": "계속 진행하면 다음에 동의하게 됩니다:",
+  "and": "및",
+  ".": ".",
+  "Jina Park": "박지나",
+  "Lucas Martin": "루카스 마틴",
+  "Asha Patel": "아샤 파텔"
 }
