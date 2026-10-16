@@ -8,7 +8,7 @@ const React = require('react');
 const { QueryClient, QueryClientProvider } = require('@tanstack/react-query');
 const { JSDOM } = require(require.resolve('jsdom', { paths: [join(__dirname, '../../../webview')] }));
 
-async function fixture(t, legacyInstallation, licenseLink) {
+async function fixture(t, legacyInstallation, licenseLink, manualSplash = false, options = {}) {
   const dom = new JSDOM('<div id="root"></div>', { url: 'http://localhost', pretendToBeVisual: true });
   const names = ['window', 'document', 'navigator', 'HTMLElement', 'Node'];
   const saved = new Map(names.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
@@ -20,12 +20,16 @@ async function fixture(t, legacyInstallation, licenseLink) {
   let finish, opened = [], notices = [];
   const poll = new Promise(resolve => { finish = () => resolve({ ...signedIn, licenseLink }); });
   const api = {
-    memberAccounts: async () => empty,
+    memberAccounts: () => options.accounts || Promise.resolve(options.signedIn ? signedIn : empty),
     memberAuthConfig: async () => ({ ready: true, providers: { google: true } }),
     beginMemberLogin: async () => ({ id: 'request-a', userCode: 'ABCD1234', url: 'https://just-swttch.com/login?user_code=ABCD1234', interval: 1 }),
     pollMemberLogin: () => poll,
     cancelMemberLogin: async () => {},
   };
+  let now = 0, nextTimer = 0; const timers = new Map();
+  dom.window.setTimeout = (callback, delay) => { const id = ++nextTimer; timers.set(id, { callback, at: now + delay }); return id; };
+  dom.window.clearTimeout = id => timers.delete(id);
+  async function advance(ms) { now += ms; await React.act(async () => { for (const [id, timer] of timers) if (timer.at <= now) { timers.delete(id); timer.callback(); } }); await flush(); }
   dom.window.open = url => { opened.push(url); };
   const filename = join(__dirname, '../renderer/src/MemberAuth.tsx');
   const loaded = new Module(filename, module);
@@ -52,12 +56,13 @@ async function fixture(t, legacyInstallation, licenseLink) {
   });
   await React.act(async () => { root.render(React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(loaded.exports.MemberAuth, null, React.createElement('div', { 'data-workspace': true }, 'Workspace')))); });
   await flush();
-  return { dom, flush, opened, notices, finish, begin: async () => { const button = [...document.querySelectorAll('button')].find(button => button.textContent === '로그인 또는 계정 만들기'); assert.ok(button && !button.disabled); await React.act(async () => button.click()); await flush(); } };
+  if (!manualSplash) { await advance(2000); await advance(800); }
+  return { dom, flush, advance, opened, notices, finish, begin: async () => { const button = [...document.querySelectorAll('button')].find(button => button.textContent === 'Google 또는 GitHub로 계속'); assert.ok(button && !button.disabled); await React.act(async () => button.click()); await flush(); } };
 }
 
 for (const legacy of [false, true]) test(`start and browser-wait screens focus on a new Swttch user (legacy installation: ${legacy})`, async t => {
   const f = await fixture(t, legacy, null);
-  assert.equal(document.querySelector('h1').textContent, 'Swttch에 오신 것을 환영합니다');
+  assert.equal(document.querySelector('h1').textContent, 'Swttch 로그인');
   assert.doesNotMatch(document.body.textContent, /JetBrains|제트브레인|플러그인|라이선스|Allround|올라운더/);
   assert.doesNotMatch(document.body.textContent, /무료 플랜|에이전트 계정/);
   await f.begin();
@@ -75,4 +80,37 @@ for (const linked of [true, false]) test(`legacy license result is announced onl
   assert.ok(document.querySelector('[data-workspace]'));
   assert.equal(f.notices.length, linked ? 1 : 0);
   if (linked) assert.match(f.notices[0], /JetBrains.*올라운더.*연결/);
+});
+
+test('splash holds for two seconds then reveals in-app login without opening a browser', async t => {
+ const f = await fixture(t, false, null, true);
+ assert.ok(document.querySelector('[data-splash]'));
+ assert.equal(document.querySelector('input[type=email]'), null);
+ await f.advance(1999); assert.equal(document.querySelector('input[type=email]'), null);
+ await f.advance(1); await f.advance(800);
+ assert.equal(document.querySelector('[data-splash]'), null);
+ assert.ok(document.querySelector('input[type=email]'));
+ assert.ok(document.querySelector('input[type=password]'));
+ assert.equal(f.opened.length, 0);
+});
+
+test('slow account loading holds the splash beyond the minimum', async t => {
+ let resolveAccounts;
+ const accounts = new Promise(resolve => { resolveAccounts = resolve; });
+ const f = await fixture(t, false, null, true, { accounts });
+ await f.advance(5000);
+ assert.ok(document.querySelector('[data-splash]'));
+ assert.equal(document.querySelector('input[type=email]'), null);
+ await React.act(async () => resolveAccounts({ activeAccountId: null, accounts: [], legacyInstallation: false }));
+ await f.flush(); await f.advance(800);
+ assert.equal(document.querySelector('[data-splash]'), null);
+ assert.ok(document.querySelector('input[type=email]'));
+});
+test('a valid saved session goes from splash directly to the workspace', async t => {
+ const f = await fixture(t, false, null, true, { signedIn: true });
+ assert.equal(document.querySelector('[data-workspace]'), null);
+ await f.advance(2000); await f.advance(800);
+ assert.ok(document.querySelector('[data-workspace]'));
+ assert.equal(document.querySelector('input[type=email]'), null);
+ assert.equal(f.opened.length, 0);
 });

@@ -246,6 +246,7 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
         if (path === API_PATH.MEMBER_AUTH_CONFIG && req.method === 'GET') return json(res, 200, await memberAuth.config());
         if (path === API_PATH.MEMBER_AUTH_REQUESTS && req.method === 'POST') return json(res, 201, await memberAuth.begin(session.csrf));
         const body = req.method === 'GET' ? {} : await readBody(req);
+        if (path === API_PATH.MEMBER_EMAIL_AUTH && req.method === 'POST') { const result = await memberAuth.email(body); broadcast(); return json(res, 200, result); }
         if (path === API_PATH.MEMBER_AUTH_POLLS && req.method === 'POST') { const result = await memberAuth.poll(session.csrf, body.id); broadcast(); return json(res, 200, result); }
         if (path === API_PATH.MEMBER_AUTH_REQUESTS && req.method === 'DELETE') { memberAuth.cancel(session.csrf, body.id); return json(res, 200, {}); }
         if (path === API_PATH.MEMBER_ACTIVE_ACCOUNT && req.method === 'PUT') { const result = await memberAuth.select(body.accountId); broadcast(); return json(res, 200, result); }

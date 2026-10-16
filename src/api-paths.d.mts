@@ -2,6 +2,7 @@ export const API_PATH: {
   readonly MEMBER_ENTITLEMENT_AUTHORITY: '/desktop-api/internal/member-entitlement';
   readonly MEMBER_ACCOUNTS: '/desktop-api/member-accounts';
   readonly MEMBER_ACTIVE_ACCOUNT: '/desktop-api/member-accounts/active';
+  readonly MEMBER_EMAIL_AUTH: "/desktop-api/member-accounts/email-auth";
   readonly MEMBER_AUTH_CONFIG: '/desktop-api/member-accounts/auth-config';
   readonly MEMBER_AUTH_REQUESTS: '/desktop-api/member-accounts/auth-requests';
   readonly MEMBER_AUTH_POLLS: '/desktop-api/member-accounts/auth-polls';

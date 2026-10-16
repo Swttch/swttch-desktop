@@ -29,7 +29,7 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
   const send = transport || (async (path, { method = 'GET', body, token } = {}) => {
     const response = await fetch(new URL(path, origin), { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
     const result = await response.json();
-    if (!response.ok) { const error = new Error(result.error_description || result.message || result.error || 'Swttch server is unavailable.'); error.status = response.status; error.reason = result.error; throw error; }
+    if (!response.ok) { const error = new Error(result.error_description || result.message || result.error || 'Swttch server is unavailable.'); error.status = response.status; error.reason = result.code || result.error; throw error; }
     return result;
   });
   function legacy() {
@@ -70,8 +70,55 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
     }
     return saved.entitlement;
   }
+  async function saveSession(token) {
+    const profile = await send('/api/members/me', { token });
+    if (!profile.id || !profile.email || !Number.isFinite(Date.parse(profile.expiresAt))) throw new Error('Invalid Swttch account response.');
+    let licenseLink = null;
+    try {
+      const license = JSON.parse(readFileSync(join(pluginHome, 'license.json'), 'utf8'));
+      if (typeof license.licenseKey === 'string' && license.licenseKey) licenseLink = await send('/api/members/me/license-links', { method: 'POST', token, body: { sponsorKey: license.licenseKey } });
+    } catch (error) { if (error.code !== 'ENOENT') licenseLink = { error: error.status === 409 ? 'already-linked' : 'verification-unavailable' }; }
+    const granted = await send('/api/members/me/entitlement', { token });
+    vault[profile.id] = { token, expiresAt: profile.expiresAt, entitlement: granted, verifiedAt: Date.now() };
+    persist(); accounts.add(profile);
+    return { ...await read(), licenseLink };
+  }
   return {
     read,
+    async email(input) {
+      const { action, email, password, name, otp } = input || {};
+      if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
+      if (['sign-in', 'sign-up'].includes(action) && (typeof password !== 'string' || password.length < 8 || password.length > 128)) throw new Error('Use a password with 8–128 characters.');
+      if (action === 'sign-in') {
+        try {
+          const result = await send('/api/auth/sign-in/email', { method: 'POST', body: { email, password } });
+          if (!result.token) throw new Error('Swttch did not return a login session.');
+          return saveSession(result.token);
+        } catch (error) {
+          if (error.reason === 'EMAIL_NOT_VERIFIED') return { verifyEmail: true };
+          throw error;
+        }
+      }
+      if (action === 'sign-up') {
+        if (typeof name !== 'string' || !name.trim() || name.length > 100) throw new Error('Enter your name.');
+        await send('/api/auth/sign-up/email', { method: 'POST', body: { email, password, name: name.trim() } });
+        return { verifyEmail: true };
+      }
+      if (action === 'verify') {
+        if (typeof otp !== 'string' || !/^\d{6}$/.test(otp)) throw new Error('Enter the 6-digit verification code.');
+        await send('/api/auth/email-otp/verify-email', { method: 'POST', body: { email, otp } });
+        return { verified: true };
+      }
+      if (action === 'resend') {
+        await send('/api/auth/email-otp/send-verification-otp', { method: 'POST', body: { email, type: 'email-verification' } });
+        return { sent: true };
+      }
+      if (action === 'reset') {
+        await send('/api/auth/request-password-reset', { method: 'POST', body: { email, redirectTo: new URL('/login', origin).href } });
+        return { sent: true };
+      }
+      throw new Error('Unsupported sign-in action.');
+    },
     config: () => send('/api/auth/config'),
     async begin(owner) {
       const response = await send('/api/auth/device/code', { method: 'POST', body: { client_id: 'swttch-desktop' } });
@@ -95,17 +142,7 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
           catch (error) { if (['authorization_pending', 'slow_down'].includes(error.reason)) { if (error.reason === 'slow_down') request.interval += 5; return { pending: true }; } throw error; }
         }
         if (!request.token) throw new Error('Swttch did not return a login session.');
-        const profile = await send('/api/members/me', { token: request.token });
-        if (!profile.id || !profile.email || !Number.isFinite(Date.parse(profile.expiresAt))) throw new Error('Invalid Swttch account response.');
-        let licenseLink = null;
-        try {
-          const license = JSON.parse(readFileSync(join(pluginHome, 'license.json'), 'utf8'));
-          if (typeof license.licenseKey === 'string' && license.licenseKey) licenseLink = await send('/api/members/me/license-links', { method: 'POST', token: request.token, body: { sponsorKey: license.licenseKey } });
-        } catch (error) { if (error.code !== 'ENOENT') licenseLink = { error: error.status === 409 ? 'already-linked' : 'verification-unavailable' }; }
-        const granted = await send('/api/members/me/entitlement', { token: request.token });
-        vault[profile.id] = { token: request.token, expiresAt: profile.expiresAt, entitlement: granted, verifiedAt: Date.now() };
-        persist(); accounts.add(profile); pending.delete(id);
-        return { ...await read(), licenseLink };
+        const result = await saveSession(request.token); pending.delete(id); return result;
       } finally { request.busy = false; }
     },
     cancel(owner, id) { if (pending.get(id)?.owner === owner) pending.delete(id); },

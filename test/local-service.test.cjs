@@ -830,3 +830,18 @@ test('native directory and auto-update controls use existing plugin APIs with sc
  assert.equal((await fetch(policy,{method:'PUT',headers,body:JSON.stringify({enabled:'false'})})).status,400);
  assert.equal((await fetch(policy,{method:'PUT',headers:{...headers,'x-swttch-csrf':'bad'},body:JSON.stringify({enabled:true})})).status,403);
 });
+
+test('in-app email auth works before member sign-in and rejects missing CSRF tokens', async t => {
+ const calls = [];
+ const { base, client } = await setup(t, [], false, () => ({ memberAuth: {
+   read: async () => ({ activeAccountId: null, accounts: [] }),
+   email: async body => { calls.push(body); return { verifyEmail: true }; },
+ } }));
+ const headers = await client();
+ const body = JSON.stringify({ action: 'sign-up', email: 'a@example.test', password: 'fixture-password', name: 'A' });
+ const denied = await fetch(base + '/desktop-api/member-accounts/email-auth', { method: 'POST', headers: { cookie: headers.cookie, 'Content-Type': 'application/json' }, body });
+ assert.equal(denied.status, 403); assert.equal(calls.length, 0);
+ const accepted = await fetch(base + '/desktop-api/member-accounts/email-auth', { method: 'POST', headers, body });
+ assert.equal(accepted.status, 200); assert.equal((await accepted.json()).verifyEmail, true);
+ assert.equal(calls[0].email, 'a@example.test');
+});

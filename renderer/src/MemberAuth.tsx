@@ -14,20 +14,61 @@ export const useMemberAuth = () => useContext(MemberContext);
 export function MemberAuth({ children }: { children: ReactNode }) {
   useShellTranslation();
   const general = useSettingsStore(state => state.values.general);
-  useEffect(() => { void settingsStore.getState().load(); }, []);
+  const [settingsReady, setSettingsReady] = useState(false);
+  const [minimumElapsed, setMinimumElapsed] = useState(false);
+  const [splashVisible, setSplashVisible] = useState(true);
+  const [visible, setVisible] = useState(!document.hidden);
+  useEffect(() => {
+    const update = () => setVisible(!document.hidden);
+    document.addEventListener('visibilitychange', update);
+    return () => document.removeEventListener('visibilitychange', update);
+  }, []);
+  useEffect(() => {
+    let mounted = true;
+    void settingsStore.getState().load().catch(() => {}).finally(() => { if (mounted) setSettingsReady(true); });
+    const timer = window.setTimeout(() => setMinimumElapsed(true), 2000);
+    return () => { mounted = false; window.clearTimeout(timer); };
+  }, []);
   useEffect(() => { void i18n.changeLanguage(interfaceLocale(general.language)); document.documentElement.lang = interfaceLocale(general.language); document.documentElement.dir = interfaceDirection(general.language, general.direction); }, [general.language, general.direction]);
   const query = useQuery({ queryKey: key, queryFn: desktopApi.memberAccounts, refetchInterval: 15000 });
+  const revealing = minimumElapsed && settingsReady && !query.isPending;
+  useEffect(() => {
+    if (!revealing || !splashVisible) return;
+    const timer = window.setTimeout(() => setSplashVisible(false), 760);
+    return () => window.clearTimeout(timer);
+  }, [revealing, splashVisible]);
   const [adding, setAdding] = useState(false);
   const everSignedIn = useRef(false);
   if (query.data?.activeAccountId) everSignedIn.current = true;
   const action = useMutation({ mutationFn: ({ id, logout }: { id: string; logout: boolean }) => logout ? desktopApi.logoutMemberAccount(id) : desktopApi.selectMemberAccount(id), onSuccess: data => queryClient.setQueryData(key, data) });
   const active = Boolean(query.data?.activeAccountId);
   return <MemberContext.Provider value={{ data: query.data, addAccount: () => setAdding(true), select: id => action.mutate({ id, logout: false }), logout: id => action.mutate({ id, logout: true }), busy: action.isPending, error: action.error?.message || '' }}>
-    {everSignedIn.current && <div className="h-full" hidden={!active} inert={adding || !active}>{children}</div>}
-    {query.isPending ? <main className="grid h-dvh place-items-center bg-canvas text-muted" role="status">{t('Checking your Swttch account…')}</main> : query.isError ? <main className="grid h-dvh place-items-center bg-canvas text-foreground"><div><p role="alert">{query.error.message}</p><button type="button" className="mt-4 rounded-lg bg-selected px-4 py-2" onClick={() => void query.refetch()}>{t('Try again')}</button></div></main> : (!active || adding) && <div className={active ? 'fixed inset-0 z-[100] overflow-y-auto bg-canvas' : 'h-dvh overflow-y-auto bg-canvas'}><MemberSignIn canCancel={active} onClose={() => setAdding(false)} /></div>}
+    {splashVisible && <main data-splash className={`member-splash ${revealing ? 'member-splash-exit' : ''}`} role="status" aria-label={t('Checking your Swttch account…')}>
+      <div className="member-splash-logo" aria-hidden="true"><img src={appIcon} alt="" width={96} height={96} /><span className="member-splash-light" style={{ animationPlayState: visible ? 'running' : 'paused' }} /></div>
+    </main>}
+    <div className={revealing ? 'member-entry h-full' : 'hidden'} inert={!revealing} aria-hidden={!revealing}>
+    {revealing && everSignedIn.current && <div className="h-full" hidden={!active} inert={adding || !active}>{children}</div>}
+    {revealing && (query.isPending ? <main className="grid h-dvh place-items-center bg-canvas text-muted" role="status">{t('Checking your Swttch account…')}</main> : query.isError ? <main className="grid h-dvh place-items-center bg-canvas text-foreground"><div><p role="alert">{query.error.message}</p><button type="button" className="mt-4 rounded-lg bg-selected px-4 py-2" onClick={() => void query.refetch()}>{t('Try again')}</button></div></main> : (!active || adding) && <div className={active ? 'fixed inset-0 z-[100] overflow-y-auto bg-canvas' : 'h-dvh overflow-y-auto bg-canvas'}><MemberSignIn canCancel={active} onClose={() => setAdding(false)} /></div>)}
+    </div>
   </MemberContext.Provider>;
 }
+enum EmailMode { SignIn, SignUp, Verify, Reset }
 function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () => void }) {
+  const [mode, setMode] = useState(EmailMode.SignIn);
+  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [name, setName] = useState(''), [otp, setOtp] = useState(''), [confirmation, setConfirmation] = useState(''), [notice, setNotice] = useState('');
+  const emailAuth = useMutation({
+    mutationFn: desktopApi.memberEmailAuth,
+    onSuccess: data => {
+      if (data.activeAccountId) {
+        queryClient.setQueryData(key, data);
+        if (data.licenseLink?.linked) toast.success(t('Your Allround license from the JetBrains plugin is now linked to your Swttch account.'), { duration: 6000 });
+        setPassword(''); setConfirmation(''); onClose();
+      } else if (data.verifyEmail) setMode(EmailMode.Verify);
+      else if (data.verified) { setOtp(''); if (password) emailAuth.mutate({ action: 'sign-in', email, password }); else changeMode(EmailMode.SignIn); }
+      else if (data.sent) setNotice(t(mode === EmailMode.Reset ? 'Check your email for a password reset link.' : 'A new verification code has been sent.'));
+    },
+  });
+  function changeMode(next: EmailMode) { setMode(next); setPassword(''); setConfirmation(''); setOtp(''); setNotice(''); emailAuth.reset(); }
   const [pending, setPending] = useState<MemberLoginRequest>();
   const config = useQuery({ queryKey: ['desktop', 'member-auth-config'], queryFn: desktopApi.memberAuthConfig });
   const start = useMutation({ mutationFn: desktopApi.beginMemberLogin, onSuccess: request => { setPending(request); window.open(request.url, '_blank', 'noopener,noreferrer'); } });
@@ -45,13 +86,29 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
   return <main className="flex min-h-full items-center justify-center px-8 py-16 text-foreground">
     <section className="w-full max-w-[30rem] text-center">
       <img src={appIcon} alt="" width={56} height={56} className="mx-auto mb-7 h-16 w-16 rounded-2xl" />
-      <h1 className="text-[1.75rem] leading-snug font-semibold tracking-tight">{t('Welcome to Swttch')}</h1>
+      <h1 className="text-[1.75rem] leading-snug font-semibold tracking-tight">{t(mode === EmailMode.SignUp ? 'Create your Swttch account' : mode === EmailMode.Verify ? 'Verify your email' : mode === EmailMode.Reset ? 'Reset your password' : 'Sign in to Swttch')}</h1>
       {pending ? <div className="mt-9 space-y-4">
         <p role="status">{t('Complete sign-in in your browser.')}</p><p className="text-2xl font-semibold tracking-widest">{pending.userCode}</p>
         <p className="text-sm text-muted">{t('Check that this code matches the one in your browser.')}</p>
         {!poll.isError && <a className="block rounded-lg bg-foreground px-4 py-3 text-center font-medium text-canvas" href={pending.url} target="_blank" rel="noreferrer">{t('Open browser again')}</a>}
         <button type="button" className="rounded-lg bg-selected px-4 py-2" onClick={() => void cancel()}>{t(poll.isError ? 'Try again' : 'Cancel sign-in')}</button>
-      </div> : <button type="button" className="mx-auto mt-8 block min-h-[44px] w-full max-w-[24rem] rounded-lg bg-foreground px-5 py-3 font-medium text-canvas transition-colors hover:bg-foreground/90 disabled:opacity-40" disabled={!available || start.isPending} onClick={() => start.mutate()}>{t(start.isPending ? 'Opening sign-in…' : 'Sign in or create an account')}</button>}
+      </div> : <div className="mt-8 space-y-5 text-start">
+        {(mode === EmailMode.SignIn || mode === EmailMode.SignUp) && <button type="button" disabled={!available || start.isPending || emailAuth.isPending || !(config.data?.providers.google || config.data?.providers.github)} className="min-h-12 w-full rounded-lg border border-divider px-3 py-3 font-medium hover:bg-selected disabled:opacity-40" onClick={() => start.mutate()}>{t('Continue with Google or GitHub')}</button>}
+        <form className="space-y-4" onSubmit={event => { event.preventDefault(); setNotice(''); if (mode === EmailMode.SignUp && password !== confirmation) { setNotice(t('The passwords do not match.')); return; } emailAuth.mutate({ action: mode === EmailMode.SignUp ? 'sign-up' : mode === EmailMode.Verify ? 'verify' : mode === EmailMode.Reset ? 'reset' : 'sign-in', email, password, name, otp }); }}>
+          <fieldset disabled={!config.data?.providers.email || emailAuth.isPending || start.isPending} className="space-y-4 disabled:opacity-50">
+          {mode === EmailMode.SignUp && <label className="block text-sm">{t('Name')}<input className="member-auth-input" required autoComplete="name" maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>}
+          <label className="block text-sm">{t('Email address')}<input className="member-auth-input" type="email" required autoComplete="username" maxLength={254} readOnly={mode === EmailMode.Verify} value={email} onChange={e => setEmail(e.target.value)} /></label>
+          {(mode === EmailMode.SignIn || mode === EmailMode.SignUp) && <label className="block text-sm">{t('Password')}<input className="member-auth-input" type="password" required minLength={8} maxLength={128} autoComplete={mode === EmailMode.SignUp ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} /></label>}
+          {mode === EmailMode.SignUp && <label className="block text-sm">{t('Confirm password')}<input className="member-auth-input" type="password" required minLength={8} maxLength={128} autoComplete="new-password" value={confirmation} onChange={e => setConfirmation(e.target.value)} /></label>}
+          {mode === EmailMode.Verify && <><p className="text-sm text-muted">{t('Enter the verification code sent to your email.')}</p><label className="block text-sm">{t('6-digit code')}<input className="member-auth-input" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)} /></label></>}
+          <button className="min-h-12 w-full rounded-lg bg-foreground px-5 py-3 font-medium text-canvas hover:opacity-90" disabled={!available}>{t(emailAuth.isPending ? 'Please wait…' : mode === EmailMode.SignUp ? 'Create an account' : mode === EmailMode.Verify ? 'Verify email' : mode === EmailMode.Reset ? 'Send reset link' : 'Sign in')}</button>
+          </fieldset>
+        </form>
+        {mode === EmailMode.SignIn ? <div className="flex justify-between gap-4 text-sm text-muted"><button disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignUp)}>{t('Create an account')}</button><button disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.Reset)}>{t('Forgot password?')}</button></div> : <div className="flex justify-between gap-4 text-sm text-muted"><button disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignIn)}>{t('Back to sign-in')}</button>{mode === EmailMode.Verify && <button disabled={emailAuth.isPending} onClick={() => emailAuth.mutate({ action: 'resend', email })}>{t('Resend verification code')}</button>}</div>}
+        <p className="text-center text-xs text-muted"><a href="https://just-swttch.com/en/terms" target="_blank" rel="noreferrer" className="underline underline-offset-4">{t('Terms of service')}</a><span aria-hidden="true"> · </span><a href="https://just-swttch.com/en/privacy" target="_blank" rel="noreferrer" className="underline underline-offset-4">{t('Privacy policy')}</a></p>
+        {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
+        {emailAuth.error && <p role="alert" className="text-sm text-red-300">{emailAuth.error.message}</p>}
+      </div>}
       {(start.error || poll.error || config.error) && <p className="mt-4 text-sm text-red-300" role="alert">{(start.error || poll.error || config.error)?.message}</p>}
       {config.data && !available && <p className="mt-4 text-sm leading-6 text-muted" role="status">{t('Sign-in is being configured. Please try again later.')}</p>}
       {canCancel && <button type="button" className="mt-6 text-sm text-muted underline underline-offset-4" onClick={() => { void cancel(); onClose(); }}>{t('Back to your workspace')}</button>}
