@@ -44,3 +44,11 @@ Tailwind v4 `@theme`의 단일 소스는 `renderer/src/shell.css`다.
 툴팁은 공통 `Tooltip.tsx`의 Tippy를 기본으로 사용한다. 모든 드롭다운도 Tippy로 구현하며 신규 드롭다운은 공통 `Dropdown.tsx`를 사용한다. 드롭다운은 바깥 클릭·Esc로 닫고 동시에 하나만 연다. 브라우저 `title`과 임의 CSS 툴팁을 새로 만들지 않는다. 토스트는 react-hot-toast와 앱 루트의 단일 Toaster를 사용한다. 폼 오류는 입력 위치에도 남긴다.
 원본 채팅 앱 내부는 수정하지 않는다. 셸 레퍼런스 변경은 데스크탑 패키지 안에서만 진행한다.
 일반 UI 확인은 Codex 브라우저에서 한다. [플레이북](docs/design-playbook.md)을 따른다.
+
+## Account entry
+
+Account entry uses a split composition: Swttch mark and wordmark at the top of the left form column; an actual, sanitized product capture on a quiet burgundy surface at right. The product pane hides below 720px so form controls retain their usable width. The same shell surrounds sign-in, signup, email verification, recovery, and social-wait states.
+
+Google and GitHub are separate, equally prominent actions using original provider marks and explicit action labels. Google uses the documented light button colors, spacing, and Google Sans for supported glyphs; GitHub uses a high-contrast dark button and the official white Invertocat. Provider selection is preserved through the browser device flow.
+
+The macOS normal and development launch paths use the same separately branded Swttch.app bundle. Do not launch the raw Electron executable on macOS for user review.

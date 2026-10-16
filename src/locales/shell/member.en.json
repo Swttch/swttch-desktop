@@ -39,5 +39,12 @@
   "Enter the verification code sent to your email.": "Enter the verification code sent to your email.",
   "Check your email for a password reset link.": "Check your email for a password reset link.",
   "A new verification code has been sent.": "A new verification code has been sent.",
-  "Continue with Google or GitHub": "Continue with Google or GitHub"
+  "Continue with Google or GitHub": "Continue with Google or GitHub",
+  "Continue with Google": "Continue with Google",
+  "Continue with GitHub": "Continue with GitHub",
+  "or": "or",
+  "Your projects and conversations.": "Your projects and conversations.",
+  "Together in Swttch.": "Together in Swttch.",
+  "Swttch workspace showing a sample project and its chat panel.": "Swttch workspace showing a sample project and its chat panel.",
+  "An actual Swttch workspace, with a sample project.": "An actual Swttch workspace, with a sample project."
 }

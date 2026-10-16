@@ -17,12 +17,12 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
   const empty = { activeAccountId: null, accounts: [], legacyInstallation };
   const signedIn = { activeAccountId: 'member-a', accounts: [{ id: 'member-a', email: 'a@example.test' }], legacyInstallation };
-  let finish, opened = [], notices = [];
+  let finish, opened = [], notices = [], startedProviders = [];
   const poll = new Promise(resolve => { finish = () => resolve({ ...signedIn, licenseLink }); });
   const api = {
     memberAccounts: () => options.accounts || Promise.resolve(options.signedIn ? signedIn : empty),
-    memberAuthConfig: async () => ({ ready: true, providers: { google: true } }),
-    beginMemberLogin: async () => ({ id: 'request-a', userCode: 'ABCD1234', url: 'https://just-swttch.com/login?user_code=ABCD1234', interval: 1 }),
+    memberAuthConfig: async () => ({ ready: true, providers: { google: true, github: true } }),
+    beginMemberLogin: async provider => { startedProviders.push(provider); return ({ id: 'request-a', userCode: 'ABCD1234', url: 'https://just-swttch.com/login?user_code=ABCD1234', interval: 1 }); },
     pollMemberLogin: () => poll,
     cancelMemberLogin: async () => {},
   };
@@ -38,7 +38,7 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
   const general = { language: 'korean', direction: 'auto' };
   const state = { values: { general }, load: async () => {} };
   loaded.require = name => {
-    if (name.endsWith('/app-icon.png')) return { default: 'app-icon.png' };
+    if (name.endsWith('.png') || name.endsWith('.svg') || name.endsWith('.jpg')) return { default: name };
     if (name === './api') return { desktopApi: api };
     if (name === './query-client') return { queryClient };
     if (name === './settings/store') return { settingsStore: { getState: () => state }, useSettingsStore: selector => selector(state) };
@@ -57,7 +57,7 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
   await React.act(async () => { root.render(React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(loaded.exports.MemberAuth, null, React.createElement('div', { 'data-workspace': true }, 'Workspace')))); });
   await flush();
   if (!manualSplash) { await advance(2000); await advance(800); }
-  return { dom, flush, advance, opened, notices, finish, begin: async () => { const button = [...document.querySelectorAll('button')].find(button => button.textContent === 'Google 또는 GitHub로 계속'); assert.ok(button && !button.disabled); await React.act(async () => button.click()); await flush(); } };
+  return { dom, flush, advance, opened, notices, startedProviders, finish, begin: async () => { const button = [...document.querySelectorAll('button')].find(button => button.textContent === 'Google로 계속'); assert.ok(button && !button.disabled); await React.act(async () => button.click()); await flush(); } };
 }
 
 for (const legacy of [false, true]) test(`start and browser-wait screens focus on a new Swttch user (legacy installation: ${legacy})`, async t => {
@@ -116,4 +116,12 @@ test('a valid saved session goes from splash directly to the workspace', async t
  assert.ok(document.querySelector('[data-workspace]'));
  assert.equal(document.querySelector('input[type=email]'), null);
  assert.equal(f.opened.length, 0);
+});
+
+test('the GitHub button starts GitHub authentication independently of Google', async t => {
+ const f = await fixture(t, false, null);
+ const button = [...document.querySelectorAll('button')].find(button => button.textContent === 'GitHub로 계속');
+ assert.ok(button && !button.disabled);
+ await React.act(async () => button.click()); await f.flush();
+ assert.deepEqual(f.startedProviders, ['github']);
 });

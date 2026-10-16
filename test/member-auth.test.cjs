@@ -130,3 +130,15 @@ test('signup waits for verification and only permits known auth actions', async 
  await assert.rejects(auth.email({ action: '../../admin', email: 'a@example.test' }));
  assert.equal(calls.length, 2);
 });
+
+test('social sign-in preserves the selected provider in the central login URL', async t => {
+ const { createMemberAuth } = require('../src/member-auth.cjs');
+ const home = mkdtempSync(join(tmpdir(), 'swttch-social-'));
+ const store = openStore(home); t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
+ const auth = createMemberAuth({ home, accounts: store.memberAccounts, transport: async () => ({ device_code: 'private', user_code: 'PUBLIC', expires_in: 300 }) });
+ for (const provider of ['google', 'github']) {
+   const request = await auth.begin('client', provider);
+   assert.equal(new URL(request.url).searchParams.get('provider'), provider);
+ }
+ await assert.rejects(auth.begin('client', 'unknown'));
+});

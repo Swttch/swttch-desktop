@@ -223,3 +223,38 @@
   .member-splash-exit .member-splash-logo, .member-entry { animation: none; }
 }
 @keyframes member-splash-fade { to { opacity: 0; } }
+
+@font-face { font-family: 'Google Sans'; font-style: normal; font-weight: 500; font-display: swap; src: url('../../assets/auth/google-sans-latin.woff2') format('woff2'); }
+.member-auth-layout { display: grid; grid-template-columns: minmax(400px, .9fr) minmax(0, 1.1fr); min-height: 100dvh; background: var(--color-canvas); }
+.member-auth-form-column { display: flex; flex-direction: column; padding: 40px clamp(32px, 5vw, 76px); }
+.member-auth-brand { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 600; letter-spacing: -.025em; }
+.member-auth-brand img { border-radius: 10px; }
+.member-auth-form { width: 100%; max-width: 380px; margin: auto; padding: 56px 0; text-align: start; }
+.member-auth-form h1 { font-size: 28px; }
+.member-social-button { display: grid; grid-template-columns: 20px 1fr 20px; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px; border: 1px solid; border-radius: 6px; font-size: 14px; font-weight: 500; line-height: 20px; cursor: pointer; transition: background-color 150ms; }
+.member-social-button img { width: 20px; height: 20px; object-fit: contain; }
+.member-social-button span { grid-column: 2; text-align: center; }
+.member-social-button:disabled { opacity: .4; cursor: default; }
+.member-social-button:focus-visible { outline: 2px solid var(--color-foreground); outline-offset: 3px; }
+.member-social-google { font-family: 'Google Sans', sans-serif; background: #fff; color: #1f1f1f; border-color: #747775; }
+.member-social-google:hover:not(:disabled) { background: #f2f2f2; }
+.member-social-github { background: #24292f; color: #fff; border-color: #8c959f; }
+.member-social-github:hover:not(:disabled) { background: #32383f; }
+.member-auth-divider { display: flex; align-items: center; gap: 14px; padding: 6px 0 0; color: var(--color-muted); font-size: 12px; }
+.member-auth-divider::before, .member-auth-divider::after { content: ''; height: 1px; flex: 1; background: var(--color-divider); }
+.member-auth-preview { display: flex; align-items: center; overflow: hidden; background: #21171d; border-inline-start: 1px solid #392a31; }
+.member-auth-preview-content { width: 100%; padding: 64px 0 64px 48px; }
+.member-auth-preview h2 { margin: 0 40px 44px 0; font-size: clamp(28px, 3.1vw, 46px); font-weight: 500; line-height: 1.25; letter-spacing: -.03em; }
+.member-auth-preview figure { margin: 0; }
+.member-auth-preview figure > img { display: block; width: 125%; max-width: none; height: auto; border: 1px solid #51424a; border-radius: 12px 0 0 12px; }
+.member-auth-preview figcaption { margin-top: 18px; padding-inline-end: 32px; color: #b9a7b1; font-size: 12px; line-height: 1.6; }
+@media (max-width: 900px) {
+  .member-auth-layout { grid-template-columns: minmax(360px, 1fr) minmax(0, .8fr); }
+  .member-auth-preview-content { padding-inline-start: 28px; }
+  .member-auth-preview h2 { font-size: 30px; }
+}
+@media (max-width: 720px) {
+  .member-auth-layout { display: block; }
+  .member-auth-form-column { min-height: 100dvh; padding: 36px 28px; }
+  .member-auth-preview { display: none; }
+}

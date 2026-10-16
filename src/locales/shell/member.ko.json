@@ -39,5 +39,12 @@
   "Enter the verification code sent to your email.": "이메일로 받은 인증 코드를 입력해 주세요.",
   "Check your email for a password reset link.": "등록된 계정이 있다면 재설정 링크를 보냈습니다. 이메일을 확인해 주세요.",
   "A new verification code has been sent.": "새 인증 코드를 보냈습니다.",
-  "Continue with Google or GitHub": "Google 또는 GitHub로 계속"
+  "Continue with Google or GitHub": "Google 또는 GitHub로 계속",
+  "Continue with Google": "Google로 계속",
+  "Continue with GitHub": "GitHub로 계속",
+  "or": "또는",
+  "Your projects and conversations.": "프로젝트와 대화,",
+  "Together in Swttch.": "Swttch에서 한곳에.",
+  "Swttch workspace showing a sample project and its chat panel.": "예시 프로젝트와 대화 패널이 표시된 Swttch 작업 화면",
+  "An actual Swttch workspace, with a sample project.": "예시 프로젝트로 구성한 실제 Swttch 작업 화면"
 }

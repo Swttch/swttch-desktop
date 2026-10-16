@@ -10,7 +10,7 @@ const { API_PORT } = require('./ports.cjs');
 async function startHost({ port = API_PORT, home, allowedOrigins = [], backend, subscribe, memberAuth } = {}) {
   const service = createLocalService({ home, allowedOrigins, backend, subscribe, memberAuth });
   const renderer = resolve(__dirname, '../renderer/dist');
-  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+  const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2' };
   const server = createServer((req, res) => service.middleware(req, res, async () => {
     try {
       const path = new URL(req.url, 'http://localhost').pathname;

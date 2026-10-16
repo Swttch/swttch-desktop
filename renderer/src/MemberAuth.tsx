@@ -7,6 +7,9 @@ import { t, i18n, useShellTranslation } from './i18n';
 import { settingsStore, useSettingsStore } from './settings/store';
 import { interfaceLocale, interfaceDirection } from '../../src/interface-languages.mjs';
 import appIcon from '../../assets/app-icon.png';
+import googleIcon from '../../assets/auth/google-g.png';
+import githubIcon from '../../assets/auth/github-white.svg';
+import workspacePreview from '../../assets/auth/workspace-preview.jpg';
 
 const key = ['desktop', 'member-accounts'] as const;
 const MemberContext = createContext({ data: undefined as MemberAccounts | undefined, addAccount: () => {}, select: (_id: string) => {}, logout: (_id: string) => {}, busy: false, error: '' });
@@ -83,9 +86,10 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
   useEffect(() => () => { if (requestRef.current) void desktopApi.cancelMemberLogin(requestRef.current.id); }, []);
   const available = config.data?.ready && Object.values(config.data.providers).some(Boolean);
   async function cancel() { if (pending) await desktopApi.cancelMemberLogin(pending.id); setPending(undefined); }
-  return <main className="flex min-h-full items-center justify-center px-8 py-16 text-foreground">
-    <section className="w-full max-w-[30rem] text-center">
-      <img src={appIcon} alt="" width={56} height={56} className="mx-auto mb-7 h-16 w-16 rounded-2xl" />
+  return <main className="member-auth-layout text-foreground">
+    <div className="member-auth-form-column">
+      <div className="member-auth-brand"><img src={appIcon} alt="" width={36} height={36} /><span>Swttch</span></div>
+      <section className="member-auth-form">
       <h1 className="text-[1.75rem] leading-snug font-semibold tracking-tight">{t(mode === EmailMode.SignUp ? 'Create your Swttch account' : mode === EmailMode.Verify ? 'Verify your email' : mode === EmailMode.Reset ? 'Reset your password' : 'Sign in to Swttch')}</h1>
       {pending ? <div className="mt-9 space-y-4">
         <p role="status">{t('Complete sign-in in your browser.')}</p><p className="text-2xl font-semibold tracking-widest">{pending.userCode}</p>
@@ -93,7 +97,15 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
         {!poll.isError && <a className="block rounded-lg bg-foreground px-4 py-3 text-center font-medium text-canvas" href={pending.url} target="_blank" rel="noreferrer">{t('Open browser again')}</a>}
         <button type="button" className="rounded-lg bg-selected px-4 py-2" onClick={() => void cancel()}>{t(poll.isError ? 'Try again' : 'Cancel sign-in')}</button>
       </div> : <div className="mt-8 space-y-5 text-start">
-        {(mode === EmailMode.SignIn || mode === EmailMode.SignUp) && <button type="button" disabled={!available || start.isPending || emailAuth.isPending || !(config.data?.providers.google || config.data?.providers.github)} className="min-h-12 w-full rounded-lg border border-divider px-3 py-3 font-medium hover:bg-selected disabled:opacity-40" onClick={() => start.mutate()}>{t('Continue with Google or GitHub')}</button>}
+        {(mode === EmailMode.SignIn || mode === EmailMode.SignUp) && <div className="space-y-3">
+          <button type="button" className="member-social-button member-social-google" disabled={!config.data?.ready || !config.data.providers.google || start.isPending || emailAuth.isPending} onClick={() => start.mutate('google')}>
+            <img src={googleIcon} alt="" width={20} height={20} /><span>{t('Continue with Google')}</span>
+          </button>
+          <button type="button" className="member-social-button member-social-github" disabled={!config.data?.ready || !config.data.providers.github || start.isPending || emailAuth.isPending} onClick={() => start.mutate('github')}>
+            <img src={githubIcon} alt="" width={20} height={20} /><span>{t('Continue with GitHub')}</span>
+          </button>
+          <div className="member-auth-divider"><span>{t('or')}</span></div>
+        </div>}
         <form className="space-y-4" onSubmit={event => { event.preventDefault(); setNotice(''); if (mode === EmailMode.SignUp && password !== confirmation) { setNotice(t('The passwords do not match.')); return; } emailAuth.mutate({ action: mode === EmailMode.SignUp ? 'sign-up' : mode === EmailMode.Verify ? 'verify' : mode === EmailMode.Reset ? 'reset' : 'sign-in', email, password, name, otp }); }}>
           <fieldset disabled={!config.data?.providers.email || emailAuth.isPending || start.isPending} className="space-y-4 disabled:opacity-50">
           {mode === EmailMode.SignUp && <label className="block text-sm">{t('Name')}<input className="member-auth-input" required autoComplete="name" maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>}
@@ -112,6 +124,16 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
       {(start.error || poll.error || config.error) && <p className="mt-4 text-sm text-red-300" role="alert">{(start.error || poll.error || config.error)?.message}</p>}
       {config.data && !available && <p className="mt-4 text-sm leading-6 text-muted" role="status">{t('Sign-in is being configured. Please try again later.')}</p>}
       {canCancel && <button type="button" className="mt-6 text-sm text-muted underline underline-offset-4" onClick={() => { void cancel(); onClose(); }}>{t('Back to your workspace')}</button>}
-    </section>
+      </section>
+    </div>
+    <aside className="member-auth-preview">
+      <div className="member-auth-preview-content">
+        <h2>{t('Your projects and conversations.')}<br />{t('Together in Swttch.')}</h2>
+        <figure>
+          <img src={workspacePreview} alt={t('Swttch workspace showing a sample project and its chat panel.')} width={1231} height={650} />
+          <figcaption>{t('An actual Swttch workspace, with a sample project.')}</figcaption>
+        </figure>
+      </div>
+    </aside>
   </main>;
 }

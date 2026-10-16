@@ -120,14 +120,15 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
       throw new Error('Unsupported sign-in action.');
     },
     config: () => send('/api/auth/config'),
-    async begin(owner) {
+    async begin(owner, provider) {
+      if (provider !== undefined && !['google', 'github'].includes(provider)) throw new Error('Unsupported sign-in provider.');
       const response = await send('/api/auth/device/code', { method: 'POST', body: { client_id: 'swttch-desktop' } });
       if (!response.device_code || !response.user_code || !Number.isFinite(response.expires_in)) throw new Error('Invalid sign-in response.');
       for (const [id, request] of pending) if (request.owner === owner || request.expiresAt < Date.now()) pending.delete(id);
       const id = randomUUID();
       const request = { owner, code: response.device_code, expiresAt: Date.now() + response.expires_in * 1000, interval: Math.max(1, response.interval || 5), nextPollAt: 0, busy: false };
       pending.set(id, request);
-      const url = new URL('/login', origin); url.searchParams.set('user_code', response.user_code);
+      const url = new URL('/login', origin); url.searchParams.set('user_code', response.user_code); if (provider) url.searchParams.set('provider', provider);
       return { id, userCode: response.user_code, url: url.href, expiresAt: request.expiresAt, interval: request.interval };
     },
     async poll(owner, id) {
