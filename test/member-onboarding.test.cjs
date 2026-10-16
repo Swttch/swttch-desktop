@@ -125,3 +125,14 @@ test('the GitHub button starts GitHub authentication independently of Google', a
  await React.act(async () => button.click()); await f.flush();
  assert.deepEqual(f.startedProviders, ['github']);
 });
+
+test('the locally bundled background stays unchanged when switching between sign-in and signup', async t => {
+ const f = await fixture(t, false, null);
+ const background = document.querySelector('[data-auth-background]');
+ assert.ok(background, 'a decorative background must replace the product preview');
+ const source = background.getAttribute('src');
+ assert.doesNotMatch(source, /^https?:/);
+ const signup = [...document.querySelectorAll('button')].find(button => button.textContent === '회원가입');
+ await React.act(async () => signup.click()); await f.flush();
+ assert.equal(document.querySelector('[data-auth-background]').getAttribute('src'), source);
+});

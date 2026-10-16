@@ -8,7 +8,9 @@ The local Node service forwards only allowlisted email authentication actions to
 
 Only the successful post-sign-in link result mentions a former JetBrains Allround license. Other account surfaces assume new users.
 
-The exit uses a bounded logo expansion and a canvas reveal. Reduced-motion preferences replace spatial motion with a short fade. The shimmer pauses while the document is hidden.
+The exit moves the central logo to the measured form-header logo position while fading the canvas. The destination logo stays hidden until the shared-element flight completes. Reduced-motion preferences replace spatial motion with a short fade. The shimmer pauses while the document is hidden.
+
+Three locally bundled Unsplash photographs are selected randomly once per renderer load and remain stable across sign-in, signup, and verification screens. Their attribution and source links are recorded in assets/auth/README.md.
 
 ## Verification
 

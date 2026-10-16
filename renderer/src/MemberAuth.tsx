@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { desktopApi, type MemberAccounts, type MemberLoginRequest } from './api';
@@ -9,7 +9,16 @@ import { interfaceLocale, interfaceDirection } from '../../src/interface-languag
 import appIcon from '../../assets/app-icon.png';
 import googleIcon from '../../assets/auth/google-g.png';
 import githubIcon from '../../assets/auth/github-white.svg';
-import workspacePreview from '../../assets/auth/workspace-preview.jpg';
+import desertBackground from '../../assets/auth/backgrounds/desert.jpg';
+import forestBackground from '../../assets/auth/backgrounds/forest.jpg';
+import starsBackground from '../../assets/auth/backgrounds/stars.jpg';
+
+const backgrounds = [
+  { src: desertBackground, author: 'Pete Alexopoulos', url: 'https://unsplash.com/photos/a-red-sand-dune-4W5hKx7v7MM' },
+  { src: forestBackground, author: 'Dave Hoefler', url: 'https://unsplash.com/photos/forest-covered-with-fogs-rcE3_D-u2NE' },
+  { src: starsBackground, author: 'Nathan Anderson', url: 'https://unsplash.com/photos/night-sky-full-of-stars-OQKQzw4o8cU' },
+];
+const background = backgrounds[Math.floor(Math.random() * backgrounds.length)];
 
 const key = ['desktop', 'member-accounts'] as const;
 const MemberContext = createContext({ data: undefined as MemberAccounts | undefined, addAccount: () => {}, select: (_id: string) => {}, logout: (_id: string) => {}, busy: false, error: '' });
@@ -20,6 +29,8 @@ export function MemberAuth({ children }: { children: ReactNode }) {
   const [settingsReady, setSettingsReady] = useState(false);
   const [minimumElapsed, setMinimumElapsed] = useState(false);
   const [splashVisible, setSplashVisible] = useState(true);
+  const splashLogo = useRef<HTMLDivElement>(null);
+  const entry = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(!document.hidden);
   useEffect(() => {
     const update = () => setVisible(!document.hidden);
@@ -35,10 +46,31 @@ export function MemberAuth({ children }: { children: ReactNode }) {
   useEffect(() => { void i18n.changeLanguage(interfaceLocale(general.language)); document.documentElement.lang = interfaceLocale(general.language); document.documentElement.dir = interfaceDirection(general.language, general.direction); }, [general.language, general.direction]);
   const query = useQuery({ queryKey: key, queryFn: desktopApi.memberAccounts, refetchInterval: 15000 });
   const revealing = minimumElapsed && settingsReady && !query.isPending;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!revealing || !splashVisible) return;
-    const timer = window.setTimeout(() => setSplashVisible(false), 760);
-    return () => window.clearTimeout(timer);
+    const logo = splashLogo.current;
+    const target = entry.current?.querySelector<HTMLImageElement>('.member-auth-brand img');
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let animation: Animation | undefined;
+    if (logo && target && logo.animate && !reduceMotion) {
+      const from = logo.getBoundingClientRect(), to = target.getBoundingClientRect();
+      if (from.width && to.width) {
+        const scale = to.width / from.width;
+        const x = to.left + to.width / 2 - from.left - from.width / 2;
+        const y = to.top + to.height / 2 - from.top - from.height / 2;
+        animation = logo.animate([
+          { transform: 'translate(0, 0) scale(1)', borderRadius: '24px' },
+          { transform: `translate(${x}px, ${y}px) scale(${scale})`, borderRadius: `${parseFloat(window.getComputedStyle(target).borderRadius) / scale}px` },
+        ], { duration: 720, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'forwards' });
+        animation.onfinish = () => setSplashVisible(false);
+      }
+    }
+    if (logo && !target && logo.animate && !reduceMotion) {
+      animation = logo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 480, fill: 'forwards' });
+      animation.onfinish = () => setSplashVisible(false);
+    }
+    const timer = window.setTimeout(() => setSplashVisible(false), reduceMotion ? 160 : animation ? 5000 : 760);
+    return () => { window.clearTimeout(timer); animation?.cancel(); };
   }, [revealing, splashVisible]);
   const [adding, setAdding] = useState(false);
   const everSignedIn = useRef(false);
@@ -47,9 +79,9 @@ export function MemberAuth({ children }: { children: ReactNode }) {
   const active = Boolean(query.data?.activeAccountId);
   return <MemberContext.Provider value={{ data: query.data, addAccount: () => setAdding(true), select: id => action.mutate({ id, logout: false }), logout: id => action.mutate({ id, logout: true }), busy: action.isPending, error: action.error?.message || '' }}>
     {splashVisible && <main data-splash className={`member-splash ${revealing ? 'member-splash-exit' : ''}`} role="status" aria-label={t('Checking your Swttch account…')}>
-      <div className="member-splash-logo" aria-hidden="true"><img src={appIcon} alt="" width={96} height={96} /><span className="member-splash-light" style={{ animationPlayState: visible ? 'running' : 'paused' }} /></div>
+      <div ref={splashLogo} className="member-splash-logo" aria-hidden="true"><img src={appIcon} alt="" width={96} height={96} /><span className="member-splash-light" style={{ animationPlayState: visible ? 'running' : 'paused' }} /></div>
     </main>}
-    <div className={revealing ? 'member-entry h-full' : 'hidden'} inert={!revealing} aria-hidden={!revealing}>
+    <div ref={entry} className={revealing ? `member-entry h-full ${splashVisible ? 'member-entry-arriving' : ''}` : 'hidden'} inert={!revealing} aria-hidden={!revealing}>
     {revealing && everSignedIn.current && <div className="h-full" hidden={!active} inert={adding || !active}>{children}</div>}
     {revealing && (query.isPending ? <main className="grid h-dvh place-items-center bg-canvas text-muted" role="status">{t('Checking your Swttch account…')}</main> : query.isError ? <main className="grid h-dvh place-items-center bg-canvas text-foreground"><div><p role="alert">{query.error.message}</p><button type="button" className="mt-4 rounded-lg bg-selected px-4 py-2" onClick={() => void query.refetch()}>{t('Try again')}</button></div></main> : (!active || adding) && <div className={active ? 'fixed inset-0 z-[100] overflow-y-auto bg-canvas' : 'h-dvh overflow-y-auto bg-canvas'}><MemberSignIn canCancel={active} onClose={() => setAdding(false)} /></div>)}
     </div>
@@ -126,14 +158,9 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
       {canCancel && <button type="button" className="mt-6 text-sm text-muted underline underline-offset-4" onClick={() => { void cancel(); onClose(); }}>{t('Back to your workspace')}</button>}
       </section>
     </div>
-    <aside className="member-auth-preview">
-      <div className="member-auth-preview-content">
-        <h2>{t('Your projects and conversations.')}<br />{t('Together in Swttch.')}</h2>
-        <figure>
-          <img src={workspacePreview} alt={t('Swttch workspace showing a sample project and its chat panel.')} width={1231} height={650} />
-          <figcaption>{t('An actual Swttch workspace, with a sample project.')}</figcaption>
-        </figure>
-      </div>
+    <aside className="member-auth-background">
+      <img data-auth-background src={background.src} alt="" />
+      <a className="member-auth-photo-credit" href={background.url} target="_blank" rel="noreferrer">{background.author} / Unsplash</a>
     </aside>
   </main>;
 }

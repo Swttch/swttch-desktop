@@ -47,8 +47,10 @@ Tailwind v4 `@theme`의 단일 소스는 `renderer/src/shell.css`다.
 
 ## Account entry
 
-Account entry uses a split composition: Swttch mark and wordmark at the top of the left form column; an actual, sanitized product capture on a quiet burgundy surface at right. The product pane hides below 720px so form controls retain their usable width. The same shell surrounds sign-in, signup, email verification, recovery, and social-wait states.
+Account entry uses a split composition: Swttch mark and wordmark at the top of the left form column; a full-height, locally bundled nature photograph at right. The photo pane hides below 720px so form controls retain their usable width. The same shell surrounds sign-in, signup, email verification, recovery, and social-wait states.
 
 Google and GitHub are separate, equally prominent actions using original provider marks and explicit action labels. Google uses the documented light button colors, spacing, and Google Sans for supported glyphs; GitHub uses a high-contrast dark button and the official white Invertocat. Provider selection is preserved through the browser device flow.
 
 The macOS normal and development launch paths use the same separately branded Swttch.app bundle. Do not launch the raw Electron executable on macOS for user review.
+
+The splash mark moves from its viewport center to the measured position and size of the form header mark. Hide the destination mark during the shared-element flight; reveal it on completion. Keep the form in place and fade its content in. Reduced motion uses a short fade. Login photography is selected once per renderer load from the licensed local pool and stays fixed across account form states. Do not add fictional customer reviews.
