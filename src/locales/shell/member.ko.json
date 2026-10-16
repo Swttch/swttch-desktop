@@ -1,10 +1,6 @@
 {
   "Checking your Swttch account…": "Swttch 계정을 확인하고 있습니다…",
-  "You’ve used Swttch (Claude Code with GUI) in JetBrains": "제트브레인에서 Swttch (Claude Code with GUI) 플러그인을 사용하고 계셨네요",
-  "Welcome to Swttch Desktop": "Swttch에 오신 것을 환영합니다",
-  "Swttch Desktop introduces member accounts. Even if you already use the JetBrains plugin, create an account once to get started.": "Swttch에 계정 기능이 새로 도입되었습니다. 기존 플러그인을 사용하셨던 분도 처음 한 번 회원가입이 필요합니다.",
   "Sign in or create your Swttch account to start working. Basic features are available on the free plan.": "Swttch 계정으로 로그인하거나 가입해 작업을 시작하세요. 기본 기능은 무료 플랜에서도 사용할 수 있습니다.",
-  "Your existing Allround license will link automatically after sign-in. Your plugin settings and conversations stay unchanged.": "가입 후 기존 플러그인의 올라운더 라이선스가 있으면 자동으로 연결됩니다. 기존 플러그인 설정과 대화 기록은 그대로 유지됩니다.",
   "Your Swttch account is separate from your agent accounts.": "Swttch 계정은 Claude 등 에이전트 계정과 별개입니다.",
   "Complete sign-in in your browser.": "브라우저에서 로그인을 완료해 주세요.",
   "Check that this code matches the one in your browser.": "브라우저에 표시된 코드와 같은지 확인해 주세요.",
@@ -19,5 +15,7 @@
   "Free": "무료",
   "Desktop plan": "플랜",
   "Allround earlybird benefit": "올라운더 얼리버드 혜택",
-  "Your license is linked. Desktop benefit details will follow.": "라이선스가 연결되었습니다. Swttch 우대 혜택의 상세 내용은 추후 안내됩니다."
+  "Your license is linked. Desktop benefit details will follow.": "라이선스가 연결되었습니다. Swttch 우대 혜택의 상세 내용은 추후 안내됩니다.",
+  "Welcome to Swttch": "Swttch에 오신 것을 환영합니다",
+  "Your Allround license from the JetBrains plugin is now linked to your Swttch account.": "JetBrains 플러그인의 올라운더 라이선스가 Swttch 계정에 연결되었습니다."
 }

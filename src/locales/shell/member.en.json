@@ -1,10 +1,6 @@
 {
   "Checking your Swttch account…": "Checking your Swttch account…",
-  "You’ve used Swttch (Claude Code with GUI) in JetBrains": "You’ve used Swttch (Claude Code with GUI) in JetBrains",
-  "Welcome to Swttch Desktop": "Welcome to Swttch",
-  "Swttch Desktop introduces member accounts. Even if you already use the JetBrains plugin, create an account once to get started.": "Swttch now has member accounts. Even if you already use the JetBrains plugin, create an account once to get started.",
   "Sign in or create your Swttch account to start working. Basic features are available on the free plan.": "Sign in or create your Swttch account to start working. Basic features are available on the free plan.",
-  "Your existing Allround license will link automatically after sign-in. Your plugin settings and conversations stay unchanged.": "Your existing Allround license will link automatically after sign-in. Your plugin settings and conversations stay unchanged.",
   "Your Swttch account is separate from your agent accounts.": "Your Swttch account is separate from your agent accounts.",
   "Complete sign-in in your browser.": "Complete sign-in in your browser.",
   "Check that this code matches the one in your browser.": "Check that this code matches the one in your browser.",
@@ -19,5 +15,7 @@
   "Free": "Free",
   "Desktop plan": "Plan",
   "Allround earlybird benefit": "Allround earlybird benefit",
-  "Your license is linked. Desktop benefit details will follow.": "Your license is linked. Swttch benefit details will follow."
+  "Your license is linked. Desktop benefit details will follow.": "Your license is linked. Swttch benefit details will follow.",
+  "Welcome to Swttch": "Welcome to Swttch",
+  "Your Allround license from the JetBrains plugin is now linked to your Swttch account.": "Your Allround license from the JetBrains plugin is now linked to your Swttch account."
 }
