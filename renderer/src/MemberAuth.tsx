@@ -181,6 +181,7 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
   const start = useMutation({ mutationFn: desktopApi.beginMemberLogin, onSuccess: (request, provider) => { setPendingProvider(provider === 'google' ? 'Google' : provider === 'github' ? 'GitHub' : ''); setPending(request); window.open(request.url, '_blank', 'noopener,noreferrer'); } });
   const poll = useQuery({ queryKey: ['desktop', 'member-login', pending?.id], queryFn: () => desktopApi.pollMemberLogin(pending!.id), enabled: Boolean(pending), refetchInterval: Math.max(1000, (pending?.interval || 5) * 1000), retry: false });
   useEffect(() => {
+    if (poll.data?.denied) { setPending(undefined); setNotice(t('Account connection was declined. You can sign in again.')); return; }
     if (!poll.data || poll.data.pending || !poll.data.activeAccountId) return;
     queryClient.setQueryData(key, poll.data);
     if (poll.data.licenseLink?.linked) toast.success(t('Your Allround license from the JetBrains plugin is now linked to your Swttch account.'), { duration: 6000 });

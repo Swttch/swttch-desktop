@@ -142,3 +142,17 @@ test('social sign-in preserves the selected provider in the central login URL', 
  }
  await assert.rejects(auth.begin('client', 'unknown'));
 });
+
+test('a denied device request terminates without creating an account or continuing to poll', async t => {
+ const { createMemberAuth } = require('../src/member-auth.cjs');
+ const home = mkdtempSync(join(tmpdir(), 'swttch-auth-denied-')); const store = openStore(home);
+ t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
+ const auth = createMemberAuth({ home, accounts: store.memberAccounts, pluginHome: join(home, 'absent'), transport: async path => {
+  if (path.endsWith('/device/code')) return { device_code: 'device', user_code: 'ABCD', expires_in: 300 };
+  throw Object.assign(new Error('Denied'), { reason: 'access_denied' });
+ } });
+ const request = await auth.begin('client');
+ assert.deepEqual(await auth.poll('client', request.id), { denied: true });
+ assert.equal((await auth.read()).activeAccountId, null);
+ await assert.rejects(auth.poll('client', request.id), /not found/);
+});

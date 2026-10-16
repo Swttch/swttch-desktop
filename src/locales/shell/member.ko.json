@@ -76,5 +76,6 @@
   "Asha Patel": "아샤 파텔",
   "Signing in with {{provider}}…": "{{provider}}에서 로그인하는 중…",
   "your browser": "브라우저",
-  "Complete sign-in in the browser that opened. You will return to Swttch automatically.": "열린 브라우저에서 로그인을 완료해 주세요. 완료되면 Swttch에 자동으로 연결됩니다."
+  "Complete sign-in in the browser that opened. You will return to Swttch automatically.": "열린 브라우저에서 로그인을 완료해 주세요. 완료되면 Swttch에 자동으로 연결됩니다.",
+  "Account connection was declined. You can sign in again.": "계정 연결을 거절했습니다. 다시 로그인할 수 있습니다."
 }

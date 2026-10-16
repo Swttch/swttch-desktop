@@ -76,5 +76,6 @@
   "Asha Patel": "Asha Patel",
   "Signing in with {{provider}}…": "Signing in with {{provider}}…",
   "your browser": "your browser",
-  "Complete sign-in in the browser that opened. You will return to Swttch automatically.": "Complete sign-in in the browser that opened. You will return to Swttch automatically."
+  "Complete sign-in in the browser that opened. You will return to Swttch automatically.": "Complete sign-in in the browser that opened. You will return to Swttch automatically.",
+  "Account connection was declined. You can sign in again.": "Account connection was declined. You can sign in again."
 }

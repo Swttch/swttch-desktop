@@ -140,7 +140,7 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
       try {
         if (!request.token) {
           try { const token = await send('/api/auth/device/token', { method: 'POST', body: { client_id: 'swttch-desktop', device_code: request.code, grant_type: 'urn:ietf:params:oauth:grant-type:device_code' } }); request.token = token.access_token; }
-          catch (error) { if (['authorization_pending', 'slow_down'].includes(error.reason)) { if (error.reason === 'slow_down') request.interval += 5; return { pending: true }; } throw error; }
+          catch (error) { if (error.reason === 'access_denied') { pending.delete(id); return { denied: true }; } if (['authorization_pending', 'slow_down'].includes(error.reason)) { if (error.reason === 'slow_down') request.interval += 5; return { pending: true }; } throw error; }
         }
         if (!request.token) throw new Error('Swttch did not return a login session.');
         const result = await saveSession(request.token); pending.delete(id); return result;

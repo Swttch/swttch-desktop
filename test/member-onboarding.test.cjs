@@ -23,7 +23,7 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
     memberAccounts: () => options.accounts || Promise.resolve(options.signedIn ? signedIn : empty),
     memberAuthConfig: async () => ({ ready: true, providers: { google: true, github: true, email: true } }),
     beginMemberLogin: async provider => { startedProviders.push(provider); return ({ id: 'request-a', userCode: 'ABCD1234', url: 'https://just-swttch.com/login?user_code=ABCD1234', interval: 1 }); },
-    pollMemberLogin: () => poll,
+    pollMemberLogin: () => options.denied ? Promise.resolve({ denied: true }) : poll,
     cancelMemberLogin: async () => {},
   };
   let now = 0, nextTimer = 0; const timers = new Map();
@@ -214,4 +214,12 @@ test('GitHub browser wait names the selected provider without showing a device c
  await React.act(async () => [...document.querySelectorAll('button')].find(b => b.textContent === 'GitHub로 계속').click()); await f.flush();
  assert.match(document.querySelector('h1').textContent, /GitHub.*로그인/);
  assert.doesNotMatch(document.body.textContent, /ABCD1234|같은지 확인/);
+});
+
+test('a browser denial returns to sign-in with an explanation', async t => {
+ const f = await fixture(t, false, null, false, { denied: true });
+ await f.begin(); await f.flush();
+ assert.ok(document.querySelector('input[type=email]'));
+ assert.match(document.body.textContent, /계정 연결을 거절했습니다/);
+ assert.doesNotMatch(document.querySelector('h1').textContent, /로그인하는 중/);
 });
