@@ -114,7 +114,7 @@ async function setup(t, allowedOrigins = [], registerProject = true, sourceConfi
     const row = (await (await fetch(base + '/desktop-api/projects', { headers })).json()).projects.find(row => row.path === project);
     assert.equal((await fetch(base + '/desktop-api/projects/' + row.id + '/session-imports', { method: 'POST', headers, body: '{}' })).status, 201);
   }
-  return { base, home, project, client, backendRequests, settingsFailures, port: server.address().port };
+  return { base, home, project, client, backendRequests, settingsFailures, port: server.address().port, backend };
 }
 
 test('common API validates directories, persists recents, and isolates browser projects', async t => {
@@ -242,12 +242,13 @@ test('WebSocket proxy preserves original authenticated handshake and rejects for
         cookie: headers.cookie,
       } });
       req.on('upgrade', (response, socket) => { socket.destroy(); resolve(response.statusCode); });
-      req.on('error', error => origin.includes('evil') ? resolve('rejected') : reject(error));
+      req.on('response', response => { response.resume(); resolve(response.statusCode); });
+      req.on('error', reject);
       req.end();
     });
   }
   assert.equal(await handshake(`http://127.0.0.1:${port}`), 101);
-  assert.equal(await handshake('https://evil.example'), 'rejected');
+  assert.equal(await handshake('https://evil.example'), 403);
 });
 
 
@@ -844,4 +845,53 @@ test('in-app email auth works before member sign-in and rejects missing CSRF tok
  const accepted = await fetch(base + '/desktop-api/member-accounts/email-auth', { method: 'POST', headers, body });
  assert.equal(accepted.status, 200); assert.equal((await accepted.json()).verifyEmail, true);
  assert.equal(calls[0].email, 'a@example.test');
+});
+
+test("Vite forwards authenticated sockets and rejects expired sessions without proxy errors", async t => {
+  const origins = [];
+  const { port, client, backend } = await setup(t, origins);
+  const { createServer: createViteServer } = await import("vite");
+  const { default: configure } = await import("../renderer/vite.config.mjs");
+  const config = configure({ command: "serve" });
+  for (const options of Object.values(config.server.proxy)) options.target = `http://127.0.0.1:${port}`;
+  const errors = [];
+  const vite = await createViteServer({ ...config, configFile: false, server: { ...config.server, port: 0 }, customLogger: { info() {}, warn() {}, warnOnce() {}, error(message) { errors.push(message); }, clearScreen() {}, hasErrorLogged() { return false; }, hasWarned: false } });
+  await vite.listen();
+  t.after(() => vite.close());
+  const vitePort = vite.httpServer.address().port;
+  origins.push(`http://127.0.0.1:${vitePort}`);
+  const headers = await client();
+  async function handshake(cookie, token = "private-token", path = "/ws?env=BROWSER", origin = origins[0]) { return new Promise((resolve, reject) => {
+    const req = request({ host: "127.0.0.1", port: vitePort, path, headers: {
+      Origin: origin, Upgrade: "websocket", Connection: "Upgrade",
+      "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==", "Sec-WebSocket-Version": "13",
+      "Sec-WebSocket-Protocol": `ccg-auth, ${token}`, cookie,
+    } });
+    req.setTimeout(3000, () => req.destroy(new Error("WebSocket handshake timed out")));
+    req.on("upgrade", (response, socket) => { socket.destroy(); resolve(response.statusCode); });
+    req.on("response", response => { response.destroy(); resolve(response); });
+    req.on("error", reject);
+    req.end();
+  }); }
+  assert.equal(await handshake(headers.cookie), 101, errors.join("\n"));
+  for (const [cookie, token, path] of [
+    [`swttch-desktop-${port}=expired-session`, "private-token", "/ws?env=BROWSER"],
+    [`swttch-desktop-${port}=expired-session`, "private-token", "/logs"],
+    [headers.cookie, "invalid-token", "/ws?env=BROWSER"],
+  ]) {
+    const rejected = await handshake(cookie, token, path);
+    assert.equal(rejected.statusCode, 401);
+    assert.equal(rejected.headers["content-length"], "0", "a rejected upgrade must be an explicitly empty HTTP response");
+  }
+  const savedPort = backend.port;
+  backend.port = null;
+  const starting = await handshake(headers.cookie);
+  assert.equal(starting.statusCode, 503, "an unavailable backend must return an explicit retryable response");
+  assert.equal(starting.headers["content-length"], "0");
+  backend.port = savedPort;
+  assert.equal(await handshake(headers.cookie), 101);
+  const foreign = await handshake(headers.cookie, "private-token", "/ws", "https://evil.example");
+  assert.equal(foreign.statusCode, 403);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(errors, []);
 });

@@ -745,11 +745,15 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
     req.on('aborted', () => upstream.destroy());
     req.pipe(upstream);
   }
+  function rejectUpgrade(socket, status, message) {
+    socket.end(`HTTP/1.1 ${status} ${message}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+  }
   async function upgrade(req, socket, head) {
     const path = new URL(req.url, `http://${req.headers.host}`).pathname;
     if (!['/ws', '/logs', '/rpc'].includes(path)) return; // Vite owns its own HMR upgrade.
-    if (!allowed(req) || !backend.port) { socket.destroy(); return; }
-    if (!getSession(req) || !(await memberAuth.read()).activeAccountId) { socket.end('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n'); return; }
+    if (!allowed(req)) { rejectUpgrade(socket, 403, 'Forbidden'); return; }
+    if (!backend.port) { rejectUpgrade(socket, 503, 'Service Unavailable'); return; }
+    if (!getSession(req) || !(await memberAuth.read()).activeAccountId) { rejectUpgrade(socket, 401, 'Unauthorized'); return; }
     const headers = { ...req.headers, host: `127.0.0.1:${backend.port}` };
     delete headers.cookie;
     headers['x-swttch-member-authority'] = `http://127.0.0.1:${port}${API_PATH.MEMBER_ENTITLEMENT_AUTHORITY}`;
@@ -764,8 +768,8 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
       socket.on('close', () => peer.destroy());
       peer.pipe(socket); socket.pipe(peer);
     });
-    upstream.on('response', response => { socket.end(`HTTP/1.1 ${response.statusCode} Rejected\r\nConnection: close\r\n\r\n`); response.resume(); });
-    upstream.on('error', () => socket.destroy());
+    upstream.on('response', response => { rejectUpgrade(socket, response.statusCode, 'Rejected'); response.resume(); });
+    upstream.on('error', () => rejectUpgrade(socket, 502, 'Bad Gateway'));
     upstream.end();
   }
   function middleware(req, res, next) {
@@ -776,7 +780,7 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
   }
   return {
     home, start, middleware,
-    bind(server) { port = server.address().port; if (!boundServers.has(server)) { boundServers.add(server); server.on('upgrade', (req, socket, head) => { void upgrade(req, socket, head).catch(() => socket.destroy()); }); } },
+    bind(server) { port = server.address().port; if (!boundServers.has(server)) { boundServers.add(server); server.on('upgrade', (req, socket, head) => { void upgrade(req, socket, head).catch(() => rejectUpgrade(socket, 503, 'Service Unavailable')); }); } },
     async stop() {
       stopping = true; clearInterval(settingsTimer); terminals.stop(); unsubscribeBackend(); folderDialog.stop();
       for (const res of streams.keys()) res.end();

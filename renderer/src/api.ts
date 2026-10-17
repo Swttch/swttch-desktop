@@ -114,13 +114,35 @@ export const desktopApi = {
   subscribe(callback: (state: DesktopState) => void, onError: () => void) {
     let disposed = false;
     let events: EventSource | null = null;
-    void connect().then(() => {
-      if (disposed) return;
-      events = new EventSource(API_PATH.EVENTS);
-      events.onmessage = event => { if (!disposed) callback(JSON.parse(event.data) as DesktopState); };
-      events.onerror = () => { if (!disposed) onError(); };
-    }).catch(() => { if (!disposed) onError(); });
-    return () => { disposed = true; events?.close(); };
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    function retry() {
+      if (disposed || reconnectTimer !== null) return;
+      onError();
+      reconnectTimer = setTimeout(() => {
+        reconnectTimer = null;
+        // Host restarts invalidate its in-memory sessions. EventSource cannot
+        // renew that cookie itself and stops reconnecting after an HTTP 401.
+        queryClient.removeQueries({ queryKey: QUERY_KEY.session });
+        void open();
+      }, 1000);
+    }
+    async function open() {
+      try {
+        await connect();
+        if (disposed) return;
+        const source = new EventSource(API_PATH.EVENTS);
+        events = source;
+        source.onmessage = event => { if (!disposed && events === source) callback(JSON.parse(event.data) as DesktopState); };
+        source.onerror = () => {
+          if (disposed || events !== source) return;
+          source.close();
+          events = null;
+          retry();
+        };
+      } catch { retry(); }
+    }
+    void open();
+    return () => { disposed = true; if (reconnectTimer !== null) clearTimeout(reconnectTimer); events?.close(); };
   },
 };
 
