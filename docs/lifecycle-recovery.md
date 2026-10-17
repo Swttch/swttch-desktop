@@ -14,6 +14,12 @@
 - 앱 소유 로컬 호스트가 종료되면 ‘다시 연결’ 또는 ‘종료’를 선택하는 네이티브 안내를 표시합니다. 다시 연결하면 호스트를 재실행하고 마지막 저장 대화를 엽니다. 재실행 실패는 오류로 표시하며 자동 재시작을 반복하지 않습니다.
 - 대화 복원과 작업 재개는 구분합니다. 중단된 CLI 작업이나 이전 프롬프트를 자동으로 실행·재전송하지 않습니다. 사용자가 대화를 보고 다음 요청을 보냅니다.
 
+## Embedded document loading
+
+Chat frames continue to load concurrently. The shell displays a document after its initial session path and working directory match the requested view and the existing chat app's document root is present; the document title is metadata, not a readiness signal. Empty or default titles retain the saved title of an existing tab until the chat provides a title. History and agent connection loading remain visible inside the chat UI.
+
+A navigation that takes longer than 30 seconds offers continued waiting or a retry without declaring failure or reloading automatically. A late document clears that waiting state. An unexpected initial session/project or inaccessible document remains an error. Retrying replaces only the affected iframe and leaves sibling frames mounted. These shell checks do not prove that the chat backend or agent has completed initialization.
+
 ## 실제 검증
 
 | 항목 | 관찰 결과 |
