@@ -109,5 +109,15 @@
   "Focus panel above": "Focar painel acima",
   "Focus panel below": "Focar painel abaixo",
   "Toggle keyboard shortcuts": "Alternar atalhos de teclado",
-  "Chat and text editing": "Conversa e edição de texto"
+  "Chat and text editing": "Conversa e edição de texto",
+  "Check your email and password. If you do not have an account, sign up first.": "Verifique seu e-mail e sua senha. Se ainda não tem uma conta, cadastre-se primeiro.",
+  "Could not verify this sign-in request. Restart Swttch and try again.": "Não foi possível verificar esta solicitação de login. Reinicie o Swttch e tente novamente.",
+  "My conversations and projects finally have a place together. It is easier to pick up where I left off.": "Minhas conversas e meus projetos finalmente estão juntos. Ficou mais fácil retomar de onde parei.",
+  "A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.": "Uma conversa ao lado do terminal e outra tarefa na próxima aba. Posso organizar meu espaço de acordo com meu jeito de trabalhar.",
+  "Less jumping between windows. More room to focus on the thing I am building.": "Menos tempo alternando entre janelas. Mais espaço para me concentrar no que estou criando.",
+  "Independent developer": "Desenvolvedora independente",
+  "Full-stack developer": "Desenvolvedor full stack",
+  "Product engineer": "Engenheira de produto",
+  "Reviews": "Avaliações",
+  "Carousel": "Carrossel"
 }

@@ -129,40 +129,49 @@ test('the GitHub button starts GitHub authentication independently of Google', a
  assert.deepEqual(f.startedProviders, ['github']);
 });
 
-test('example reviews advance automatically, pause, and support manual navigation', async t => {
+test('example reviews advance automatically without navigation or playback buttons', async t => {
  const f = await fixture(t, false, null);
  const current = () => document.querySelector('[data-review-active="true"] blockquote')?.textContent;
- assert.match(document.querySelector('[data-review-carousel]')?.textContent || '', /예시 리뷰/);
+ assert.doesNotMatch(document.querySelector('[data-review-carousel]')?.textContent || '', /예시 리뷰/);
+ assert.equal(document.querySelector('[data-review-carousel]').querySelectorAll('button').length, 0);
  const first = current(); assert.ok(first);
  await f.advance(7000); const second = current(); assert.notEqual(second, first);
  const button = label => [...document.querySelectorAll('button')].find(b => b.textContent === label);
- await React.act(async () => button('일시정지').click());
- await f.advance(14000); assert.equal(current(), second);
- await React.act(async () => button('다음 리뷰').click()); assert.notEqual(current(), second);
- const third = current();
  await React.act(async () => button('회원가입').click()); await f.flush();
- assert.equal(current(), third);
+ assert.equal(current(), second);
  assert.equal(document.querySelector('h1').textContent, 'Swttch 회원가입');
- await React.act(async () => button('자동 재생').click());
- await f.advance(7000); assert.notEqual(current(), third);
+ await f.advance(7000); assert.notEqual(current(), second);
 });
 
 test('review autoplay pauses while the review area has keyboard focus', async t => {
  const f = await fixture(t, false, null);
  const current = () => document.querySelector('[data-review-active="true"] blockquote')?.textContent;
- const next = [...document.querySelectorAll('button')].find(b => b.textContent === '다음 리뷰');
- assert.ok(next);
- await React.act(async () => next.focus());
+ const area = document.querySelector('[data-review-carousel]');
+ await React.act(async () => area.focus());
+ assert.equal(document.activeElement, area);
  const first = current(); await f.advance(14000); assert.equal(current(), first);
- await React.act(async () => next.click()); assert.notEqual(current(), first);
+ await React.act(async () => area.blur());
+ await f.advance(7000); assert.notEqual(current(), first);
 });
 
-test('reduced motion keeps reviews manual and hidden documents stop autoplay', async t => {
+test('reduced motion keeps reviews stationary without playback controls', async t => {
  const f = await fixture(t, false, null, false, { reducedMotion: true });
  const current = () => document.querySelector('[data-review-active="true"] blockquote')?.textContent;
  const first = current(); await f.advance(21000); assert.equal(current(), first);
- const next = [...document.querySelectorAll('button')].find(b => b.textContent === '다음 리뷰');
- await React.act(async () => next.click()); assert.notEqual(current(), first);
+ assert.equal(document.querySelector('[data-review-carousel]').querySelectorAll('button').length, 0);
+});
+
+test('review text, roles and sign-in errors have entries in every supported shell locale', async () => {
+ const { shellCatalogs } = await import('../src/shell-catalogs.mjs');
+ const keys = [
+  'Reviews', 'Carousel', 'Independent developer', 'Full-stack developer', 'Product engineer',
+  'My conversations and projects finally have a place together. It is easier to pick up where I left off.',
+  'A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.',
+  'Less jumping between windows. More room to focus on the thing I am building.',
+  'Check your email and password. If you do not have an account, sign up first.',
+  'Could not verify this sign-in request. Restart Swttch and try again.',
+ ];
+ for (const [locale, catalog] of Object.entries(shellCatalogs)) for (const key of keys) assert.ok(catalog[key]?.trim(), `${locale}: ${key}`);
 });
 
 test('a hidden document pauses reviews until it becomes visible again', async t => {

@@ -109,5 +109,15 @@
   "Focus panel above": "Перейти к панели сверху",
   "Focus panel below": "Перейти к панели снизу",
   "Toggle keyboard shortcuts": "Показать или скрыть сочетания клавиш",
-  "Chat and text editing": "Чат и редактирование текста"
+  "Chat and text editing": "Чат и редактирование текста",
+  "Check your email and password. If you do not have an account, sign up first.": "Проверьте адрес электронной почты и пароль. Если у вас ещё нет аккаунта, сначала зарегистрируйтесь.",
+  "Could not verify this sign-in request. Restart Swttch and try again.": "Не удалось проверить запрос на вход. Перезапустите Swttch и попробуйте ещё раз.",
+  "My conversations and projects finally have a place together. It is easier to pick up where I left off.": "Мои диалоги и проекты наконец собраны в одном месте. Стало проще продолжать с того места, где я остановилась.",
+  "A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.": "Чат рядом с терминалом, другая задача в соседней вкладке. Я могу организовать рабочее пространство под свой стиль работы.",
+  "Less jumping between windows. More room to focus on the thing I am building.": "Меньше переключений между окнами. Больше возможностей сосредоточиться на том, что я создаю.",
+  "Independent developer": "Независимый разработчик",
+  "Full-stack developer": "Фулстек-разработчик",
+  "Product engineer": "Продуктовый инженер",
+  "Reviews": "Отзывы",
+  "Carousel": "Карусель"
 }

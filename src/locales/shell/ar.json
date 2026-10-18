@@ -109,5 +109,15 @@
   "Focus panel above": "التركيز على اللوحة العليا",
   "Focus panel below": "التركيز على اللوحة السفلى",
   "Toggle keyboard shortcuts": "إظهار الاختصارات أو إخفاؤها",
-  "Chat and text editing": "المحادثة وتحرير النص"
+  "Chat and text editing": "المحادثة وتحرير النص",
+  "Check your email and password. If you do not have an account, sign up first.": "تحقّق من بريدك الإلكتروني وكلمة المرور. إذا لم يكن لديك حساب، فأنشئ حسابًا أولاً.",
+  "Could not verify this sign-in request. Restart Swttch and try again.": "تعذّر التحقق من طلب تسجيل الدخول. أعد تشغيل Swttch وحاول مجددًا.",
+  "My conversations and projects finally have a place together. It is easier to pick up where I left off.": "أصبحت محادثاتي ومشاريعي أخيرًا في مكان واحد. صار من الأسهل متابعة العمل من حيث توقفت.",
+  "A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.": "محادثة بجانب الطرفية، ومهمة أخرى في علامة التبويب التالية. يمكنني ترتيب مساحة عملي بما يناسب أسلوبي.",
+  "Less jumping between windows. More room to focus on the thing I am building.": "وقت أقل في التنقل بين النوافذ، ومساحة أكبر للتركيز على ما أبنيه.",
+  "Independent developer": "مطوّرة مستقلة",
+  "Full-stack developer": "مطوّر شامل",
+  "Product engineer": "مهندسة منتجات",
+  "Reviews": "المراجعات",
+  "Carousel": "عرض شرائح"
 }

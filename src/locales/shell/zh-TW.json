@@ -109,5 +109,15 @@
   "Focus panel above": "聚焦上方面板",
   "Focus panel below": "聚焦下方面板",
   "Toggle keyboard shortcuts": "切換鍵盤快捷鍵",
-  "Chat and text editing": "聊天與文字編輯"
+  "Chat and text editing": "聊天與文字編輯",
+  "Check your email and password. If you do not have an account, sign up first.": "請檢查電子郵件和密碼。如果還沒有帳號，請先註冊。",
+  "Could not verify this sign-in request. Restart Swttch and try again.": "無法驗證此登入請求。請重新啟動 Swttch 後再試。",
+  "My conversations and projects finally have a place together. It is easier to pick up where I left off.": "對話和專案終於放在一起了，接著上次的進度繼續工作更方便了。",
+  "A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.": "終端機旁邊開著對話，下一個分頁處理另一項任務。我可以依自己的習慣安排工作區。",
+  "Less jumping between windows. More room to focus on the thing I am building.": "在視窗之間切換的時間少了，可以更專注於正在開發的東西。",
+  "Independent developer": "獨立開發者",
+  "Full-stack developer": "全端開發者",
+  "Product engineer": "產品工程師",
+  "Reviews": "評價",
+  "Carousel": "輪播"
 }

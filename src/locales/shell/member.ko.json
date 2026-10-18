@@ -77,5 +77,8 @@
   "Signing in with {{provider}}…": "{{provider}}에서 로그인하는 중…",
   "your browser": "브라우저",
   "Complete sign-in in the browser that opened. You will return to Swttch automatically.": "열린 브라우저에서 로그인을 완료해 주세요. 완료되면 Swttch에 자동으로 연결됩니다.",
-  "Account connection was declined. You can sign in again.": "계정 연결을 거절했습니다. 다시 로그인할 수 있습니다."
+  "Account connection was declined. You can sign in again.": "계정 연결을 거절했습니다. 다시 로그인할 수 있습니다.",
+  "Check your email and password. If you do not have an account, sign up first.": "이메일과 비밀번호를 확인해 주세요. 계정이 없다면 먼저 회원가입해 주세요.",
+  "Could not verify this sign-in request. Restart Swttch and try again.": "로그인 요청을 확인하지 못했습니다. Swttch를 다시 실행한 뒤 시도해 주세요.",
+  "Reviews": "리뷰"
 }

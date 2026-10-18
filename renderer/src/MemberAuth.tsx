@@ -22,7 +22,6 @@ const exampleReviews = [
 
 function ExampleReviews() {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [engaged, setEngaged] = useState(false);
   const [focused, setFocused] = useState(false);
   const [canPlay, setCanPlay] = useState(false);
@@ -41,12 +40,11 @@ function ExampleReviews() {
     };
   }, []);
   useEffect(() => {
-    if (!canPlay || paused || engaged || focused) return;
+    if (!canPlay || engaged || focused) return;
     const timer = window.setTimeout(() => setIndex(value => (value + 1) % exampleReviews.length), 7000);
     return () => window.clearTimeout(timer);
-  }, [canPlay, paused, engaged, focused, index]);
-  const move = (offset: number) => setIndex(value => (value + offset + exampleReviews.length) % exampleReviews.length);
-  return <aside data-review-carousel className="member-reviews" aria-label={t('Example reviews')} aria-roledescription={t('Carousel')}
+  }, [canPlay, engaged, focused, index]);
+  return <aside data-review-carousel className="member-reviews" tabIndex={0} aria-label={t('Reviews')} aria-roledescription={t('Carousel')}
     onMouseEnter={() => setEngaged(true)} onMouseLeave={() => setEngaged(false)}
     onFocusCapture={() => setFocused(true)} onBlurCapture={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false); }}>
     <div className="member-review-window">
@@ -56,17 +54,9 @@ function ExampleReviews() {
           <blockquote>{t(review.quote)}</blockquote>
           <figcaption>
             <img className="member-review-avatar" src={review.image} alt="" width={42} height={42} />
-            <span><span className="member-review-role">{t(review.name)}</span><span className="member-review-sample">{t(review.role)} · {t('Example review')}</span></span>
+            <span><span className="member-review-role">{t(review.name)}</span><span className="member-review-sample">{t(review.role)}</span></span>
           </figcaption>
         </figure>)}
-      </div>
-    </div>
-    <div className="member-review-controls">
-
-      <div className="member-review-actions">
-        <button type="button" onClick={() => move(-1)}>{t('Previous review')}</button>
-        <button type="button" onClick={() => setPaused(value => !value)} aria-pressed={paused}>{t(paused ? 'Play automatically' : 'Pause')}</button>
-        <button type="button" onClick={() => move(1)}>{t('Next review')}</button>
       </div>
     </div>
   </aside>;
@@ -223,7 +213,7 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
         {mode === EmailMode.SignIn ? <p data-signup-prompt className="member-signup-prompt">{t("Don't have an account?")} <button className="member-auth-text-link" disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignUp)}>{t('Create an account')}</button></p> : <div className="flex justify-between gap-4 text-sm text-muted"><button disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignIn)}>{t('Back to sign-in')}</button>{mode === EmailMode.Verify && <button disabled={emailAuth.isPending} onClick={() => emailAuth.mutate({ action: 'resend', email })}>{t('Resend verification code')}</button>}</div>}
 
         {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
-        {emailAuth.error && <p role="alert" className="text-sm text-red-300">{emailAuth.error.message}</p>}
+        {emailAuth.error && <p role="alert" className="text-sm text-red-300">{t(emailAuth.error.message)}</p>}
       </div>}
       {(start.error || poll.error || config.error) && <p className="mt-4 text-sm text-red-300" role="alert">{(start.error || poll.error || config.error)?.message}</p>}
       {config.data && !available && <p className="mt-4 text-sm leading-6 text-muted" role="status">{t('Sign-in is being configured. Please try again later.')}</p>}

@@ -109,5 +109,15 @@
   "Focus panel above": "上のパネルに移動",
   "Focus panel below": "下のパネルに移動",
   "Toggle keyboard shortcuts": "ショートカットの表示切替",
-  "Chat and text editing": "チャットとテキスト編集"
+  "Chat and text editing": "チャットとテキスト編集",
+  "Check your email and password. If you do not have an account, sign up first.": "メールアドレスとパスワードを確認してください。アカウントをお持ちでない場合は、先に登録してください。",
+  "Could not verify this sign-in request. Restart Swttch and try again.": "ログインリクエストを確認できませんでした。Swttchを再起動して、もう一度お試しください。",
+  "My conversations and projects finally have a place together. It is easier to pick up where I left off.": "会話とプロジェクトを一か所にまとめられて、前回の続きから作業を再開しやすくなりました。",
+  "A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.": "ターミナルの横にチャットを開き、次のタブでは別の作業を進める。自分のやり方に合わせて作業環境を整えられます。",
+  "Less jumping between windows. More room to focus on the thing I am building.": "ウィンドウを行き来する時間が減り、作っているものに集中できるようになりました。",
+  "Independent developer": "個人開発者",
+  "Full-stack developer": "フルスタック開発者",
+  "Product engineer": "プロダクトエンジニア",
+  "Reviews": "レビュー",
+  "Carousel": "カルーセル"
 }

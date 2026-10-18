@@ -77,5 +77,8 @@
   "Signing in with {{provider}}…": "Signing in with {{provider}}…",
   "your browser": "your browser",
   "Complete sign-in in the browser that opened. You will return to Swttch automatically.": "Complete sign-in in the browser that opened. You will return to Swttch automatically.",
-  "Account connection was declined. You can sign in again.": "Account connection was declined. You can sign in again."
+  "Account connection was declined. You can sign in again.": "Account connection was declined. You can sign in again.",
+  "Check your email and password. If you do not have an account, sign up first.": "Check your email and password. If you do not have an account, sign up first.",
+  "Could not verify this sign-in request. Restart Swttch and try again.": "Could not verify this sign-in request. Restart Swttch and try again.",
+  "Reviews": "Reviews"
 }

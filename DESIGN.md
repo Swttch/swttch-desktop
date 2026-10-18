@@ -47,17 +47,17 @@ Tailwind v4 `@theme`의 단일 소스는 `renderer/src/shell.css`다.
 
 ## Account entry
 
-Account entry uses a split composition: Swttch mark and wordmark at the top of the left form column; a dark example-review carousel at right. The review pane hides below 720px so form controls retain their usable width. The same shell surrounds sign-in, signup, email verification, recovery, and social-wait states.
+Account entry uses a split composition: Swttch mark and wordmark at the top of the left form column; a dark review carousel at right. Leave 72px above the brand on desktop and 56px on narrow screens. The review pane hides below 720px so form controls retain their usable width. The same shell surrounds sign-in, signup, email verification, recovery, and social-wait states.
 
 Google and GitHub are separate, equally prominent actions using original provider marks and explicit action labels. Google uses the documented light button colors, spacing, and Google Sans for supported glyphs; GitHub uses a high-contrast dark button and the official white Invertocat. Provider selection is preserved through the browser device flow.
 
 The macOS normal and development launch paths use the same separately branded Swttch.app bundle. Do not launch the raw Electron executable on macOS for user review.
 
-The splash mark moves from its viewport center to the measured position and size of the form header mark. Hide the destination mark during the shared-element flight; reveal it on completion. Keep the form in place and fade its content in. Reduced motion uses a short fade. Review copy is explicitly labeled as illustrative. Do not present it as attributed customer testimony.
+The splash mark moves from its viewport center to the measured position and size of the form header mark. Hide the destination mark during the shared-element flight; reveal it on completion. Keep the form in place and fade its content in. Reduced motion uses a short fade.
 
 
 ### Account entry greeting and review panel
 
-The sign-in heading follows local morning/day/evening/night and account-add context. Signup, verification and password recovery retain action-specific titles. The right column uses large sample quotes, fictional portrait avatars and names and a visible “Example review” label, separated from the form by a thin rule. These are illustrative copy, not attributed customer endorsements. Three slides rotate every seven seconds; hover, keyboard focus, hidden documents, narrow screens and reduced motion suspend autoplay. Previous/next and pause controls remain available. The shared splash-to-brand logo transition is unchanged.
+The sign-in heading follows local morning/day/evening/night and account-add context. Signup, verification and password recovery retain action-specific titles. The right column uses large quotes, portrait avatars, names and roles, separated from the form by a thin rule. The current profiles and text are fictional mock content; the visible “Example review” label is omitted by product direction. Three slides rotate every seven seconds; hover, keyboard focus, hidden documents, narrow screens and reduced motion suspend autoplay. The review region is keyboard-focusable. Navigation, playback controls and dot indicators are omitted. All supported locales include review text, roles and accessible region labels. The shared splash-to-brand logo transition is unchanged.
 
 Account forms place recovery beside the password label, password visibility controls inside each field, a localized signup sentence below sign-in, and subdued legal consent copy at the bottom of the form column. Review dot indicators are omitted; slide content and fictional reviewer roles/names are localized.

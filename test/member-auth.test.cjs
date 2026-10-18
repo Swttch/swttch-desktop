@@ -5,6 +5,28 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { openStore } = require('../src/store.cjs');
 
+test('native password requests include the configured central origin and explain rejected credentials', async t => {
+ const { createServer } = require('node:http');
+ const { createMemberAuth } = require('../src/member-auth.cjs');
+ const home = mkdtempSync(join(tmpdir(), 'swttch-origin-'));
+ const store = openStore(home);
+ let receivedOrigin, rejectOrigin = false;
+ const server = createServer((req, res) => {
+  receivedOrigin = req.headers.origin;
+  res.writeHead(receivedOrigin ? 401 : 403, { 'content-type': 'application/json' });
+  res.end(JSON.stringify(receivedOrigin && !rejectOrigin ? { code: 'INVALID_EMAIL_OR_PASSWORD', message: 'Invalid email or password' } : { code: 'MISSING_OR_NULL_ORIGIN', message: 'Missing or null Origin' }));
+ });
+ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+ t.after(() => { server.closeAllConnections(); server.close(); store.close(); rmSync(home, { recursive: true, force: true }); });
+ const baseURL = 'http://127.0.0.1:' + server.address().port;
+ const auth = createMemberAuth({ home, accounts: store.memberAccounts, baseURL, pluginHome: join(home, 'absent') });
+ await assert.rejects(auth.email({ action: 'sign-in', email: 'absent@example.test', password: 'fixture-password' }), { message: 'Check your email and password. If you do not have an account, sign up first.' });
+ assert.equal(receivedOrigin, baseURL);
+ rejectOrigin = true;
+ await assert.rejects(auth.email({ action: 'sign-in', email: 'absent@example.test', password: 'fixture-password' }), { message: 'Could not verify this sign-in request. Restart Swttch and try again.' });
+ assert.equal(store.memberAccounts.read().activeAccountId, null);
+});
+
 test('device sign-in stores verified accounts, keeps tokens off the renderer and restores account selection', async t => {
   const { createMemberAuth } = require('../src/member-auth.cjs');
   const home = mkdtempSync(join(tmpdir(), 'swttch-auth-'));

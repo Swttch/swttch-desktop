@@ -109,5 +109,15 @@
   "Focus panel above": "تمرکز روی پنل بالا",
   "Focus panel below": "تمرکز روی پنل پایین",
   "Toggle keyboard shortcuts": "نمایش یا پنهان کردن میانبرها",
-  "Chat and text editing": "گفتگو و ویرایش متن"
+  "Chat and text editing": "گفتگو و ویرایش متن",
+  "Check your email and password. If you do not have an account, sign up first.": "ایمیل و رمز عبور خود را بررسی کنید. اگر حساب ندارید، ابتدا ثبت‌نام کنید.",
+  "Could not verify this sign-in request. Restart Swttch and try again.": "این درخواست ورود تأیید نشد. Swttch را دوباره اجرا کنید و دوباره تلاش کنید.",
+  "My conversations and projects finally have a place together. It is easier to pick up where I left off.": "گفتگوها و پروژه‌هایم بالاخره یک‌جا جمع شده‌اند. ادامه دادن کار از جایی که رها کرده بودم آسان‌تر شده است.",
+  "A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.": "گفتگو کنار ترمینال و کاری دیگر در زبانهٔ بعدی. می‌توانم فضای کارم را متناسب با شیوهٔ کار خودم بچینم.",
+  "Less jumping between windows. More room to focus on the thing I am building.": "زمان کمتری صرف جابه‌جایی بین پنجره‌ها می‌شود و فرصت بیشتری برای تمرکز روی چیزی که می‌سازم دارم.",
+  "Independent developer": "توسعه‌دهندهٔ مستقل",
+  "Full-stack developer": "توسعه‌دهندهٔ فول‌استک",
+  "Product engineer": "مهندس محصول",
+  "Reviews": "دیدگاه‌ها",
+  "Carousel": "اسلایدر"
 }

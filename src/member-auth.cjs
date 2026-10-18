@@ -27,9 +27,15 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
     renameSync(temporary, vaultPath); chmodSync(vaultPath, 0o600);
   }
   const send = transport || (async (path, { method = 'GET', body, token } = {}) => {
-    const response = await fetch(new URL(path, origin), { method, headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
+    const response = await fetch(new URL(path, origin), { method, headers: { 'content-type': 'application/json', origin: origin.origin, ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
     const result = await response.json();
-    if (!response.ok) { const error = new Error(result.error_description || result.message || result.error || 'Swttch server is unavailable.'); error.status = response.status; error.reason = result.code || result.error; throw error; }
+    if (!response.ok) {
+      const reason = result.code || result.error;
+      const message = reason === 'INVALID_EMAIL_OR_PASSWORD' ? 'Check your email and password. If you do not have an account, sign up first.'
+        : ['MISSING_OR_NULL_ORIGIN', 'INVALID_ORIGIN'].includes(reason) ? 'Could not verify this sign-in request. Restart Swttch and try again.'
+        : result.error_description || result.message || result.error || 'Swttch server is unavailable.';
+      const error = new Error(message); error.status = response.status; error.reason = reason; throw error;
+    }
     return result;
   });
   function legacy() {
