@@ -128,5 +128,8 @@
   "Resend verification email": "Отправить письмо повторно",
   "A new verification email has been sent.": "Новое письмо для подтверждения отправлено.",
   "Could not check verification. Try again or request a new email.": "Не удалось проверить статус. Повторите попытку или запросите новое письмо.",
-  "This account's email address has not been verified yet. Verify it once to sign in.": "Адрес электронной почты этого аккаунта ещё не подтверждён. Подтвердите его один раз, чтобы войти."
+  "This account's email address has not been verified yet. Verify it once to sign in.": "Адрес электронной почты этого аккаунта ещё не подтверждён. Подтвердите его один раз, чтобы войти.",
+  "The email or password is incorrect. Try again or reset your password.": "Неверный адрес почты или пароль. Попробуйте ещё раз или сбросьте пароль.",
+  "This email is already registered. Sign in or reset your password.": "Этот адрес уже зарегистрирован. Войдите или сбросьте пароль.",
+  "Email verified. Sign in again to continue.": "Адрес почты подтверждён. Войдите ещё раз, чтобы продолжить."
 }

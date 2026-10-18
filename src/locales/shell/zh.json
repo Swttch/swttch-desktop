@@ -128,5 +128,8 @@
   "Resend verification email": "重新发送验证邮件",
   "A new verification email has been sent.": "新的验证邮件已发送。",
   "Could not check verification. Try again or request a new email.": "无法检查验证状态，请重试或重新发送邮件。",
-  "This account's email address has not been verified yet. Verify it once to sign in.": "此账户尚未完成邮箱验证。请完成一次验证后登录。"
+  "This account's email address has not been verified yet. Verify it once to sign in.": "此账户尚未完成邮箱验证。请完成一次验证后登录。",
+  "The email or password is incorrect. Try again or reset your password.": "邮箱或密码不正确。请重试或重置密码。",
+  "This email is already registered. Sign in or reset your password.": "此邮箱已注册。请登录或重置密码。",
+  "Email verified. Sign in again to continue.": "邮箱验证已完成。请返回登录页面重新登录。"
 }

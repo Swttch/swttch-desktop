@@ -33,7 +33,8 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
     const verification = ticket && expiresAt ? { ticket, expiresAt } : undefined;
     if (!response.ok) {
       const reason = result.code || result.error;
-      const message = reason === 'INVALID_EMAIL_OR_PASSWORD' ? 'Check your email and password. If you do not have an account, sign up first.'
+      const message = reason === 'INVALID_EMAIL_OR_PASSWORD' ? 'The email or password is incorrect. Try again or reset your password.'
+        : reason === 'USER_ALREADY_EXISTS' ? 'This email is already registered. Sign in or reset your password.'
         : ['MISSING_OR_NULL_ORIGIN', 'INVALID_ORIGIN'].includes(reason) ? 'Could not verify this sign-in request. Restart Swttch and try again.'
         : result.error_description || result.message || result.error || 'Swttch server is unavailable.';
       const error = new Error(message); error.status = response.status; error.reason = reason; error.verification = verification; throw error;
@@ -118,9 +119,9 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
         if (result.email?.toLowerCase() !== email.toLowerCase()) throw new Error('Verification request not found.');
         return { verification: { ...result, ticket } };
       }
-      if (action === 'resend') {
-        const result = await send('/api/auth/send-verification-email', { method: 'POST', body: { email } });
-        return { sent: true, verification: result.verification };
+      if (action === 'resend' || action === 'ensure-verification') {
+        const result = await send('/api/auth/send-verification-email', { method: 'POST', body: { email, force: action === 'resend' } });
+        return { sent: action === 'resend', verification: result.verification };
       }
       if (action === 'reset') {
         await send('/api/auth/request-password-reset', { method: 'POST', body: { email, redirectTo: new URL('/login', origin).href } });

@@ -89,5 +89,8 @@
   "Resend verification email": "Resend verification email",
   "A new verification email has been sent.": "A new verification email has been sent.",
   "Could not check verification. Try again or request a new email.": "Could not check verification. Try again or request a new email.",
-  "This account's email address has not been verified yet. Verify it once to sign in.": "This account's email address has not been verified yet. Verify it once to sign in."
+  "This account's email address has not been verified yet. Verify it once to sign in.": "This account's email address has not been verified yet. Verify it once to sign in.",
+  "The email or password is incorrect. Try again or reset your password.": "The email or password is incorrect. Try again or reset your password.",
+  "This email is already registered. Sign in or reset your password.": "This email is already registered. Sign in or reset your password.",
+  "Email verified. Sign in again to continue.": "Email verified. Sign in again to continue."
 }

@@ -171,7 +171,7 @@ test('review text, roles and sign-in errors have entries in every supported shel
   'My conversations and projects finally have a place together. It is easier to pick up where I left off.',
   'A chat beside my terminal, another task in the next tab. I can arrange my workspace around the way I work.',
   'Less jumping between windows. More room to focus on the thing I am building.',
-  'Check your email and password. If you do not have an account, sign up first.',
+  'The email or password is incorrect. Try again or reset your password.',
   'Could not verify this sign-in request. Restart Swttch and try again.',
  ];
  for (const [locale, catalog] of Object.entries(shellCatalogs)) for (const key of keys) assert.ok(catalog[key]?.trim(), `${locale}: ${key}`);
@@ -237,9 +237,11 @@ test('a browser denial returns to sign-in with an explanation', async t => {
 });
 
 test('email link waiting shows server deadline, expiry and a refreshed timer after resending without a code field', async t => {
+ const actions = [];
  let clock = Date.now(), deadline = clock + 2000, ticket = 'a'.repeat(64);
  t.mock.method(Date, 'now', () => clock);
  const f = await fixture(t, false, null, false, { emailAuth: async input => {
+  actions.push(input.action);
   if (input.action === 'resend') { ticket = 'b'.repeat(64); deadline = clock + 300000; }
   const verification = { ticket, expiresAt: new Date(deadline).toISOString(), status: 'pending' };
   return input.action === 'verification-status' ? { verification } : { verifyEmail: true, verification, sent: input.action === 'resend' };
@@ -249,6 +251,7 @@ test('email link waiting shows server deadline, expiry and a refreshed timer aft
  assert.match(document.body.textContent, /이 계정은 아직 이메일 인증이 완료되지 않았습니다/);
  assert.match(document.body.textContent, /로그인하려면 한 번만 인증해 주세요/);
  assert.match(document.body.textContent, /00:02/);
+ assert.equal(actions.filter(action => action === 'ensure-verification').length, 1);
  clock += 3000; await f.advance(3000);
  assert.match(document.body.textContent, /인증 링크가 만료/);
  await React.act(async () => [...document.querySelectorAll('button')].find(button => button.textContent === '인증 이메일 다시 보내기').click()); await f.flush();

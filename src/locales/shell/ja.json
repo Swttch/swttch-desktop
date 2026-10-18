@@ -128,5 +128,8 @@
   "Resend verification email": "認証メールを再送信",
   "A new verification email has been sent.": "新しい認証メールを送信しました。",
   "Could not check verification. Try again or request a new email.": "認証状態を確認できませんでした。再試行するか、新しいメールをリクエストしてください。",
-  "This account's email address has not been verified yet. Verify it once to sign in.": "このアカウントは、まだメールアドレスの確認が完了していません。ログインするには、一度だけ確認してください。"
+  "This account's email address has not been verified yet. Verify it once to sign in.": "このアカウントは、まだメールアドレスの確認が完了していません。ログインするには、一度だけ確認してください。",
+  "The email or password is incorrect. Try again or reset your password.": "メールアドレスまたはパスワードが正しくありません。再入力するか、パスワードを再設定してください。",
+  "This email is already registered. Sign in or reset your password.": "登録済みのメールアドレスです。ログインするか、パスワードを再設定してください。",
+  "Email verified. Sign in again to continue.": "メールアドレスを確認しました。ログイン画面から再度ログインしてください。"
 }

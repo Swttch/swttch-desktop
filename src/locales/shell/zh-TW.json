@@ -128,5 +128,8 @@
   "Resend verification email": "重新寄送驗證郵件",
   "A new verification email has been sent.": "新的驗證郵件已寄出。",
   "Could not check verification. Try again or request a new email.": "無法確認驗證狀態，請重試或重新寄送郵件。",
-  "This account's email address has not been verified yet. Verify it once to sign in.": "此帳號尚未完成電子郵件驗證。請完成一次驗證後登入。"
+  "This account's email address has not been verified yet. Verify it once to sign in.": "此帳號尚未完成電子郵件驗證。請完成一次驗證後登入。",
+  "The email or password is incorrect. Try again or reset your password.": "電子郵件或密碼不正確。請重試或重設密碼。",
+  "This email is already registered. Sign in or reset your password.": "此電子郵件已註冊。請登入或重設密碼。",
+  "Email verified. Sign in again to continue.": "電子郵件驗證已完成。請返回登入頁面重新登入。"
 }

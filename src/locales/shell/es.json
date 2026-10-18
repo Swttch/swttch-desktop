@@ -128,5 +128,8 @@
   "Resend verification email": "Reenviar correo de verificación",
   "A new verification email has been sent.": "Se ha enviado un nuevo correo de verificación.",
   "Could not check verification. Try again or request a new email.": "No se pudo comprobar la verificación. Reinténtalo o solicita un nuevo correo.",
-  "This account's email address has not been verified yet. Verify it once to sign in.": "El correo electrónico de esta cuenta aún no está verificado. Verifícalo una sola vez para iniciar sesión."
+  "This account's email address has not been verified yet. Verify it once to sign in.": "El correo electrónico de esta cuenta aún no está verificado. Verifícalo una sola vez para iniciar sesión.",
+  "The email or password is incorrect. Try again or reset your password.": "El correo o la contraseña son incorrectos. Inténtalo de nuevo o restablece tu contraseña.",
+  "This email is already registered. Sign in or reset your password.": "Este correo ya está registrado. Inicia sesión o restablece tu contraseña.",
+  "Email verified. Sign in again to continue.": "Correo verificado. Inicia sesión de nuevo para continuar."
 }

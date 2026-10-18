@@ -128,5 +128,8 @@
   "Resend verification email": "إعادة إرسال بريد التحقق",
   "A new verification email has been sent.": "تم إرسال بريد تحقق جديد.",
   "Could not check verification. Try again or request a new email.": "تعذّر التحقق من الحالة. حاول مجددًا أو اطلب بريدًا جديدًا.",
-  "This account's email address has not been verified yet. Verify it once to sign in.": "لم يتم تأكيد البريد الإلكتروني لهذا الحساب بعد. أكّده مرة واحدة لتسجيل الدخول."
+  "This account's email address has not been verified yet. Verify it once to sign in.": "لم يتم تأكيد البريد الإلكتروني لهذا الحساب بعد. أكّده مرة واحدة لتسجيل الدخول.",
+  "The email or password is incorrect. Try again or reset your password.": "البريد الإلكتروني أو كلمة المرور غير صحيحة. حاول مجددًا أو أعد تعيين كلمة المرور.",
+  "This email is already registered. Sign in or reset your password.": "هذا البريد الإلكتروني مسجل بالفعل. سجّل الدخول أو أعد تعيين كلمة المرور.",
+  "Email verified. Sign in again to continue.": "تم تأكيد البريد الإلكتروني. سجّل الدخول مجددًا للمتابعة."
 }

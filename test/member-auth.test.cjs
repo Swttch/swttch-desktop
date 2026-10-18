@@ -20,7 +20,7 @@ test('native password requests include the configured central origin and explain
  t.after(() => { server.closeAllConnections(); server.close(); store.close(); rmSync(home, { recursive: true, force: true }); });
  const baseURL = 'http://127.0.0.1:' + server.address().port;
  const auth = createMemberAuth({ home, accounts: store.memberAccounts, baseURL, pluginHome: join(home, 'absent') });
- await assert.rejects(auth.email({ action: 'sign-in', email: 'absent@example.test', password: 'fixture-password' }), { message: 'Check your email and password. If you do not have an account, sign up first.' });
+ await assert.rejects(auth.email({ action: 'sign-in', email: 'absent@example.test', password: 'fixture-password' }), { message: 'The email or password is incorrect. Try again or reset your password.' });
  assert.equal(receivedOrigin, baseURL);
  rejectOrigin = true;
  await assert.rejects(auth.email({ action: 'sign-in', email: 'absent@example.test', password: 'fixture-password' }), { message: 'Could not verify this sign-in request. Restart Swttch and try again.' });
@@ -149,8 +149,11 @@ test('signup waits for verification and only permits known auth actions', async 
  assert.equal(store.memberAccounts.read().activeAccountId, null);
  await auth.email({ action: 'resend', email: 'a@example.test' });
  assert.equal(calls[1].path, '/api/auth/send-verification-email');
+ assert.equal(calls[1].options.body.force, true);
+ await auth.email({ action: 'ensure-verification', email: 'a@example.test' });
+ assert.equal(calls[2].options.body.force, false);
  await assert.rejects(auth.email({ action: '../../admin', email: 'a@example.test' }));
- assert.equal(calls.length, 2);
+ assert.equal(calls.length, 3);
 });
 
 test('email link status is bound to the pending email and cannot sign in by itself', async t => {

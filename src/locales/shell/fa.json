@@ -128,5 +128,8 @@
   "Resend verification email": "ارسال دوبارهٔ ایمیل تأیید",
   "A new verification email has been sent.": "ایمیل تأیید جدید ارسال شد.",
   "Could not check verification. Try again or request a new email.": "وضعیت تأیید بررسی نشد. دوباره تلاش کنید یا ایمیل جدید درخواست کنید.",
-  "This account's email address has not been verified yet. Verify it once to sign in.": "نشانی ایمیل این حساب هنوز تأیید نشده است. برای ورود، یک بار آن را تأیید کنید."
+  "This account's email address has not been verified yet. Verify it once to sign in.": "نشانی ایمیل این حساب هنوز تأیید نشده است. برای ورود، یک بار آن را تأیید کنید.",
+  "The email or password is incorrect. Try again or reset your password.": "ایمیل یا رمز عبور نادرست است. دوباره تلاش کنید یا رمز عبور را بازنشانی کنید.",
+  "This email is already registered. Sign in or reset your password.": "این ایمیل قبلاً ثبت شده است. وارد شوید یا رمز عبور را بازنشانی کنید.",
+  "Email verified. Sign in again to continue.": "ایمیل تأیید شد. برای ادامه دوباره وارد شوید."
 }
