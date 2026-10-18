@@ -127,5 +127,6 @@
   "Each verification link is valid for 5 minutes.": "Cada enlace de verificación es válido durante 5 minutos.",
   "Resend verification email": "Reenviar correo de verificación",
   "A new verification email has been sent.": "Se ha enviado un nuevo correo de verificación.",
-  "Could not check verification. Try again or request a new email.": "No se pudo comprobar la verificación. Reinténtalo o solicita un nuevo correo."
+  "Could not check verification. Try again or request a new email.": "No se pudo comprobar la verificación. Reinténtalo o solicita un nuevo correo.",
+  "This account's email address has not been verified yet. Verify it once to sign in.": "El correo electrónico de esta cuenta aún no está verificado. Verifícalo una sola vez para iniciar sesión."
 }

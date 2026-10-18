@@ -127,5 +127,6 @@
   "Each verification link is valid for 5 minutes.": "每個驗證連結的有效期限為5分鐘。",
   "Resend verification email": "重新寄送驗證郵件",
   "A new verification email has been sent.": "新的驗證郵件已寄出。",
-  "Could not check verification. Try again or request a new email.": "無法確認驗證狀態，請重試或重新寄送郵件。"
+  "Could not check verification. Try again or request a new email.": "無法確認驗證狀態，請重試或重新寄送郵件。",
+  "This account's email address has not been verified yet. Verify it once to sign in.": "此帳號尚未完成電子郵件驗證。請完成一次驗證後登入。"
 }

@@ -127,5 +127,6 @@
   "Each verification link is valid for 5 minutes.": "認証リンクは送信後5分間有効です。",
   "Resend verification email": "認証メールを再送信",
   "A new verification email has been sent.": "新しい認証メールを送信しました。",
-  "Could not check verification. Try again or request a new email.": "認証状態を確認できませんでした。再試行するか、新しいメールをリクエストしてください。"
+  "Could not check verification. Try again or request a new email.": "認証状態を確認できませんでした。再試行するか、新しいメールをリクエストしてください。",
+  "This account's email address has not been verified yet. Verify it once to sign in.": "このアカウントは、まだメールアドレスの確認が完了していません。ログインするには、一度だけ確認してください。"
 }

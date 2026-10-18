@@ -246,6 +246,8 @@ test('email link waiting shows server deadline, expiry and a refreshed timer aft
  } });
  await React.act(async () => document.querySelector('form').dispatchEvent(new f.dom.window.Event('submit', { bubbles: true, cancelable: true }))); await f.flush();
  assert.equal(document.querySelector('input[autocomplete="one-time-code"]'), null);
+ assert.match(document.body.textContent, /이 계정은 아직 이메일 인증이 완료되지 않았습니다/);
+ assert.match(document.body.textContent, /로그인하려면 한 번만 인증해 주세요/);
  assert.match(document.body.textContent, /00:02/);
  clock += 3000; await f.advance(3000);
  assert.match(document.body.textContent, /인증 링크가 만료/);

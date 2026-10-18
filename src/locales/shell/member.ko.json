@@ -88,5 +88,6 @@
   "Each verification link is valid for 5 minutes.": "인증 링크는 발송 후 5분 동안 유효합니다.",
   "Resend verification email": "인증 이메일 다시 보내기",
   "A new verification email has been sent.": "새 인증 이메일을 보냈습니다.",
-  "Could not check verification. Try again or request a new email.": "인증 상태를 확인하지 못했습니다. 다시 시도하거나 새 이메일을 요청해 주세요."
+  "Could not check verification. Try again or request a new email.": "인증 상태를 확인하지 못했습니다. 다시 시도하거나 새 이메일을 요청해 주세요.",
+  "This account's email address has not been verified yet. Verify it once to sign in.": "이 계정은 아직 이메일 인증이 완료되지 않았습니다. 로그인하려면 한 번만 인증해 주세요."
 }

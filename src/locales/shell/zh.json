@@ -127,5 +127,6 @@
   "Each verification link is valid for 5 minutes.": "每个验证链接的有效期为5分钟。",
   "Resend verification email": "重新发送验证邮件",
   "A new verification email has been sent.": "新的验证邮件已发送。",
-  "Could not check verification. Try again or request a new email.": "无法检查验证状态，请重试或重新发送邮件。"
+  "Could not check verification. Try again or request a new email.": "无法检查验证状态，请重试或重新发送邮件。",
+  "This account's email address has not been verified yet. Verify it once to sign in.": "此账户尚未完成邮箱验证。请完成一次验证后登录。"
 }

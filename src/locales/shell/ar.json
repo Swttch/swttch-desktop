@@ -127,5 +127,6 @@
   "Each verification link is valid for 5 minutes.": "كل رابط تحقق صالح لمدة 5 دقائق.",
   "Resend verification email": "إعادة إرسال بريد التحقق",
   "A new verification email has been sent.": "تم إرسال بريد تحقق جديد.",
-  "Could not check verification. Try again or request a new email.": "تعذّر التحقق من الحالة. حاول مجددًا أو اطلب بريدًا جديدًا."
+  "Could not check verification. Try again or request a new email.": "تعذّر التحقق من الحالة. حاول مجددًا أو اطلب بريدًا جديدًا.",
+  "This account's email address has not been verified yet. Verify it once to sign in.": "لم يتم تأكيد البريد الإلكتروني لهذا الحساب بعد. أكّده مرة واحدة لتسجيل الدخول."
 }

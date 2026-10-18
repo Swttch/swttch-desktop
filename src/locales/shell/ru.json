@@ -127,5 +127,6 @@
   "Each verification link is valid for 5 minutes.": "Каждая ссылка действительна в течение 5 минут.",
   "Resend verification email": "Отправить письмо повторно",
   "A new verification email has been sent.": "Новое письмо для подтверждения отправлено.",
-  "Could not check verification. Try again or request a new email.": "Не удалось проверить статус. Повторите попытку или запросите новое письмо."
+  "Could not check verification. Try again or request a new email.": "Не удалось проверить статус. Повторите попытку или запросите новое письмо.",
+  "This account's email address has not been verified yet. Verify it once to sign in.": "Адрес электронной почты этого аккаунта ещё не подтверждён. Подтвердите его один раз, чтобы войти."
 }
