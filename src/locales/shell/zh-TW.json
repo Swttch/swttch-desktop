@@ -119,5 +119,13 @@
   "Full-stack developer": "全端開發者",
   "Product engineer": "產品工程師",
   "Reviews": "評價",
-  "Carousel": "輪播"
+  "Carousel": "輪播",
+  "Click the verification button in the email we sent you. This screen updates automatically.": "請點擊我們寄送的郵件中的驗證按鈕。此頁面會自動更新。",
+  "Verification link expires in {{time}}": "驗證連結將於 {{time}} 後過期",
+  "Email verified. Signing in…": "電子郵件已驗證，正在登入…",
+  "This verification link has expired. Request a new email.": "驗證連結已過期，請重新寄送郵件。",
+  "Each verification link is valid for 5 minutes.": "每個驗證連結的有效期限為5分鐘。",
+  "Resend verification email": "重新寄送驗證郵件",
+  "A new verification email has been sent.": "新的驗證郵件已寄出。",
+  "Could not check verification. Try again or request a new email.": "無法確認驗證狀態，請重試或重新寄送郵件。"
 }

@@ -119,5 +119,13 @@
   "Full-stack developer": "Desarrollador full stack",
   "Product engineer": "Ingeniera de producto",
   "Reviews": "Reseñas",
-  "Carousel": "Carrusel"
+  "Carousel": "Carrusel",
+  "Click the verification button in the email we sent you. This screen updates automatically.": "Pulsa el botón de verificación del correo que te enviamos. Esta pantalla se actualiza automáticamente.",
+  "Verification link expires in {{time}}": "El enlace de verificación caduca en {{time}}",
+  "Email verified. Signing in…": "Correo verificado. Iniciando sesión…",
+  "This verification link has expired. Request a new email.": "El enlace ha caducado. Solicita un nuevo correo.",
+  "Each verification link is valid for 5 minutes.": "Cada enlace de verificación es válido durante 5 minutos.",
+  "Resend verification email": "Reenviar correo de verificación",
+  "A new verification email has been sent.": "Se ha enviado un nuevo correo de verificación.",
+  "Could not check verification. Try again or request a new email.": "No se pudo comprobar la verificación. Reinténtalo o solicita un nuevo correo."
 }

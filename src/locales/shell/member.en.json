@@ -80,5 +80,13 @@
   "Account connection was declined. You can sign in again.": "Account connection was declined. You can sign in again.",
   "Check your email and password. If you do not have an account, sign up first.": "Check your email and password. If you do not have an account, sign up first.",
   "Could not verify this sign-in request. Restart Swttch and try again.": "Could not verify this sign-in request. Restart Swttch and try again.",
-  "Reviews": "Reviews"
+  "Reviews": "Reviews",
+  "Click the verification button in the email we sent you. This screen updates automatically.": "Click the verification button in the email we sent you. This screen updates automatically.",
+  "Verification link expires in {{time}}": "Verification link expires in {{time}}",
+  "Email verified. Signing in…": "Email verified. Signing in…",
+  "This verification link has expired. Request a new email.": "This verification link has expired. Request a new email.",
+  "Each verification link is valid for 5 minutes.": "Each verification link is valid for 5 minutes.",
+  "Resend verification email": "Resend verification email",
+  "A new verification email has been sent.": "A new verification email has been sent.",
+  "Could not check verification. Try again or request a new email.": "Could not check verification. Try again or request a new email."
 }

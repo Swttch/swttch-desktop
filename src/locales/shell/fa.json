@@ -119,5 +119,13 @@
   "Full-stack developer": "توسعه‌دهندهٔ فول‌استک",
   "Product engineer": "مهندس محصول",
   "Reviews": "دیدگاه‌ها",
-  "Carousel": "اسلایدر"
+  "Carousel": "اسلایدر",
+  "Click the verification button in the email we sent you. This screen updates automatically.": "روی دکمهٔ تأیید در ایمیلی که فرستادیم کلیک کنید. این صفحه خودکار به‌روز می‌شود.",
+  "Verification link expires in {{time}}": "پیوند تأیید تا {{time}} دیگر منقضی می‌شود",
+  "Email verified. Signing in…": "ایمیل تأیید شد. در حال ورود…",
+  "This verification link has expired. Request a new email.": "این پیوند منقضی شده است. ایمیل جدید درخواست کنید.",
+  "Each verification link is valid for 5 minutes.": "هر پیوند تأیید ۵ دقیقه معتبر است.",
+  "Resend verification email": "ارسال دوبارهٔ ایمیل تأیید",
+  "A new verification email has been sent.": "ایمیل تأیید جدید ارسال شد.",
+  "Could not check verification. Try again or request a new email.": "وضعیت تأیید بررسی نشد. دوباره تلاش کنید یا ایمیل جدید درخواست کنید."
 }

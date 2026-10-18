@@ -151,7 +151,12 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
     const timer = window.setInterval(() => setHour(new Date().getHours()), 60000);
     return () => window.clearInterval(timer);
   }, []);
-  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [name, setName] = useState(''), [otp, setOtp] = useState(''), [confirmation, setConfirmation] = useState(''), [notice, setNotice] = useState('');
+  const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [name, setName] = useState(''), [confirmation, setConfirmation] = useState(''), [notice, setNotice] = useState('');
+  const [verification, setVerification] = useState<{ ticket: string; expiresAt: string }>();
+  const [now, setNow] = useState(Date.now);
+  const remaining = verification ? Math.max(0, Math.ceil((Date.parse(verification.expiresAt) - now) / 1000)) : 0;
+  const countdown = `${Math.floor(remaining / 60).toString().padStart(2, '0')}:${(remaining % 60).toString().padStart(2, '0')}`;
+  useEffect(() => { if (mode !== EmailMode.Verify) return; const timer = window.setInterval(() => setNow(Date.now()), 1000); return () => window.clearInterval(timer); }, [mode]);
   const emailAuth = useMutation({
     mutationFn: desktopApi.memberEmailAuth,
     onSuccess: data => {
@@ -160,11 +165,15 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
         if (data.licenseLink?.linked) toast.success(t('Your Allround license from the JetBrains plugin is now linked to your Swttch account.'), { duration: 6000 });
         setPassword(''); setConfirmation(''); onClose();
       } else if (data.verifyEmail) setMode(EmailMode.Verify);
-      else if (data.verified) { setOtp(''); if (password) emailAuth.mutate({ action: 'sign-in', email, password }); else changeMode(EmailMode.SignIn); }
-      else if (data.sent) setNotice(t(mode === EmailMode.Reset ? 'Check your email for a password reset link.' : 'A new verification code has been sent.'));
+      if (data.verification) { setVerification(data.verification); setNow(Date.now()); }
+      if (data.sent) setNotice(t(mode === EmailMode.Reset ? 'Check your email for a password reset link.' : 'A new verification email has been sent.'));
     },
   });
-  function changeMode(next: EmailMode) { setMode(next); setPassword(''); setConfirmation(''); setOtp(''); setNotice(''); emailAuth.reset(); }
+  function changeMode(next: EmailMode) { setMode(next); setPassword(''); setConfirmation(''); setVerification(undefined); setNotice(''); emailAuth.reset(); }
+  const verificationStatus = useQuery({ queryKey: ['desktop', 'email-verification', verification?.ticket], queryFn: () => desktopApi.memberEmailAuth({ action: 'verification-status', email, ticket: verification!.ticket }), enabled: mode === EmailMode.Verify && Boolean(verification), refetchInterval: query => query.state.data?.verification?.status === 'verified' || query.state.data?.verification?.status === 'expired' ? false : 3000, retry: false });
+  const resumedTicket = useRef('');
+  const verified = verificationStatus.data?.verification?.status === 'verified';
+  useEffect(() => { if (mode !== EmailMode.Verify || !verified || !verification || resumedTicket.current === verification.ticket) return; resumedTicket.current = verification.ticket; if (password) emailAuth.mutate({ action: 'sign-in', email, password }); }, [verified, verification, mode]);
   const [pending, setPending] = useState<MemberLoginRequest>();
   const [pendingProvider, setPendingProvider] = useState('');
   const config = useQuery({ queryKey: ['desktop', 'member-auth-config'], queryFn: desktopApi.memberAuthConfig });
@@ -200,17 +209,18 @@ function MemberSignIn({ canCancel, onClose }: { canCancel: boolean; onClose: () 
           </button>
           <div className="member-auth-divider"><span>{t('or')}</span></div>
         </div>}
-        <form className="space-y-4" onSubmit={event => { event.preventDefault(); setNotice(''); if (mode === EmailMode.SignUp && password !== confirmation) { setNotice(t('The passwords do not match.')); return; } emailAuth.mutate({ action: mode === EmailMode.SignUp ? 'sign-up' : mode === EmailMode.Verify ? 'verify' : mode === EmailMode.Reset ? 'reset' : 'sign-in', email, password, name, otp }); }}>
+        <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (mode === EmailMode.Verify) return; setNotice(''); if (mode === EmailMode.SignUp && password !== confirmation) { setNotice(t('The passwords do not match.')); return; } emailAuth.mutate({ action: mode === EmailMode.SignUp ? 'sign-up' : mode === EmailMode.Reset ? 'reset' : 'sign-in', email, password, name }); }}>
           <fieldset disabled={!config.data?.providers.email || emailAuth.isPending || start.isPending} className="space-y-4 disabled:opacity-50">
           {mode === EmailMode.SignUp && <label className="block text-sm">{t('Name')}<input className="member-auth-input" required autoComplete="name" maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>}
           <label className="block text-sm">{t('Email address')}<input className="member-auth-input" type="email" required autoComplete="username" maxLength={254} readOnly={mode === EmailMode.Verify} value={email} onChange={e => setEmail(e.target.value)} /></label>
           {(mode === EmailMode.SignIn || mode === EmailMode.SignUp) && <PasswordInput key={mode} label={t('Password')} value={password} onChange={setPassword} autoComplete={mode === EmailMode.SignUp ? 'new-password' : 'current-password'} recovery={mode === EmailMode.SignIn ? <button type="button" className="member-auth-text-link" disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.Reset)}>{t('Forgot password?')}</button> : undefined} />}
           {mode === EmailMode.SignUp && <PasswordInput label={t('Confirm password')} value={confirmation} onChange={setConfirmation} autoComplete="new-password" />}
-          {mode === EmailMode.Verify && <><p className="text-sm text-muted">{t('Enter the verification code sent to your email.')}</p><label className="block text-sm">{t('6-digit code')}<input className="member-auth-input" required inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" value={otp} onChange={e => setOtp(e.target.value)} /></label></>}
-          <button className="min-h-12 w-full rounded-lg bg-foreground px-5 py-3 font-medium text-canvas hover:opacity-90" disabled={!available}>{t(emailAuth.isPending ? 'Please wait…' : mode === EmailMode.SignUp ? 'Create an account' : mode === EmailMode.Verify ? 'Verify email' : mode === EmailMode.Reset ? 'Send reset link' : 'Sign in')}</button>
+          {mode === EmailMode.Verify && <div className="space-y-3 text-sm text-muted"><p>{t('Click the verification button in the email we sent you. This screen updates automatically.')}</p><p role={verified || !remaining ? 'status' : 'timer'}>{verified ? t('Email verified. Signing in…') : verification && remaining > 0 ? t('Verification link expires in {{time}}', { time: countdown }) : t('This verification link has expired. Request a new email.')}</p><p>{t('Each verification link is valid for 5 minutes.')}</p></div>}
+          {mode !== EmailMode.Verify && <button className="min-h-12 w-full rounded-lg bg-foreground px-5 py-3 font-medium text-canvas hover:opacity-90" disabled={!available}>{t(emailAuth.isPending ? 'Please wait…' : mode === EmailMode.SignUp ? 'Create an account' : mode === EmailMode.Reset ? 'Send reset link' : 'Sign in')}</button>}
           </fieldset>
         </form>
-        {mode === EmailMode.SignIn ? <p data-signup-prompt className="member-signup-prompt">{t("Don't have an account?")} <button className="member-auth-text-link" disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignUp)}>{t('Create an account')}</button></p> : <div className="flex justify-between gap-4 text-sm text-muted"><button disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignIn)}>{t('Back to sign-in')}</button>{mode === EmailMode.Verify && <button disabled={emailAuth.isPending} onClick={() => emailAuth.mutate({ action: 'resend', email })}>{t('Resend verification code')}</button>}</div>}
+        {mode === EmailMode.SignIn ? <p data-signup-prompt className="member-signup-prompt">{t("Don't have an account?")} <button className="member-auth-text-link" disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignUp)}>{t('Create an account')}</button></p> : <div className="flex justify-between gap-4 text-sm text-muted"><button disabled={emailAuth.isPending || start.isPending} onClick={() => changeMode(EmailMode.SignIn)}>{t('Back to sign-in')}</button>{mode === EmailMode.Verify && <button disabled={emailAuth.isPending} onClick={() => emailAuth.mutate({ action: 'resend', email })}>{t('Resend verification email')}</button>}</div>}
+        {verificationStatus.isError && mode === EmailMode.Verify && <p role="alert" className="text-sm text-red-300">{t('Could not check verification. Try again or request a new email.')} <button className="underline" onClick={() => void verificationStatus.refetch()}>{t('Try again')}</button></p>}
 
         {notice && <p role="status" className="text-sm text-muted">{notice}</p>}
         {emailAuth.error && <p role="alert" className="text-sm text-red-300">{t(emailAuth.error.message)}</p>}

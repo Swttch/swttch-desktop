@@ -119,5 +119,13 @@
   "Full-stack developer": "フルスタック開発者",
   "Product engineer": "プロダクトエンジニア",
   "Reviews": "レビュー",
-  "Carousel": "カルーセル"
+  "Carousel": "カルーセル",
+  "Click the verification button in the email we sent you. This screen updates automatically.": "送信したメールの認証ボタンをクリックしてください。この画面は自動更新されます。",
+  "Verification link expires in {{time}}": "認証リンクの有効期限まで {{time}}",
+  "Email verified. Signing in…": "メール認証が完了しました。ログイン中…",
+  "This verification link has expired. Request a new email.": "認証リンクの有効期限が切れました。新しいメールをリクエストしてください。",
+  "Each verification link is valid for 5 minutes.": "認証リンクは送信後5分間有効です。",
+  "Resend verification email": "認証メールを再送信",
+  "A new verification email has been sent.": "新しい認証メールを送信しました。",
+  "Could not check verification. Try again or request a new email.": "認証状態を確認できませんでした。再試行するか、新しいメールをリクエストしてください。"
 }

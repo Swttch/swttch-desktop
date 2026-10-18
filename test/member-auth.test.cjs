@@ -147,10 +147,21 @@ test('signup waits for verification and only permits known auth actions', async 
  const auth = createMemberAuth({ home, accounts: store.memberAccounts, transport: async (path, options) => { calls.push({ path, options }); return {}; } });
  assert.equal((await auth.email({ action: 'sign-up', email: 'a@example.test', name: 'A', password: 'password123' })).verifyEmail, true);
  assert.equal(store.memberAccounts.read().activeAccountId, null);
- await auth.email({ action: 'verify', email: 'a@example.test', otp: '123456' });
- assert.equal(calls[1].path, '/api/auth/email-otp/verify-email');
+ await auth.email({ action: 'resend', email: 'a@example.test' });
+ assert.equal(calls[1].path, '/api/auth/send-verification-email');
  await assert.rejects(auth.email({ action: '../../admin', email: 'a@example.test' }));
  assert.equal(calls.length, 2);
+});
+
+test('email link status is bound to the pending email and cannot sign in by itself', async t => {
+ const { createMemberAuth } = require('../src/member-auth.cjs');
+ const home = mkdtempSync(join(tmpdir(), 'swttch-link-'));
+ const store = openStore(home); t.after(() => { store.close(); rmSync(home, { recursive: true, force: true }); });
+ const auth = createMemberAuth({ home, accounts: store.memberAccounts, transport: async () => ({ email: 'a@example.test', status: 'verified', expiresAt: '2026-10-19T00:00:00Z' }) });
+ const result = await auth.email({ action: 'verification-status', email: 'a@example.test', ticket: 'a'.repeat(64) });
+ assert.equal(result.verification.status, 'verified');
+ assert.equal(store.memberAccounts.read().activeAccountId, null);
+ await assert.rejects(auth.email({ action: 'verification-status', email: 'other@example.test', ticket: 'a'.repeat(64) }));
 });
 
 test('social sign-in preserves the selected provider in the central login URL', async t => {

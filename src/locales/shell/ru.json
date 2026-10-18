@@ -119,5 +119,13 @@
   "Full-stack developer": "Фулстек-разработчик",
   "Product engineer": "Продуктовый инженер",
   "Reviews": "Отзывы",
-  "Carousel": "Карусель"
+  "Carousel": "Карусель",
+  "Click the verification button in the email we sent you. This screen updates automatically.": "Нажмите кнопку подтверждения в отправленном письме. Этот экран обновится автоматически.",
+  "Verification link expires in {{time}}": "Ссылка истечёт через {{time}}",
+  "Email verified. Signing in…": "Адрес подтверждён. Выполняется вход…",
+  "This verification link has expired. Request a new email.": "Срок действия ссылки истёк. Запросите новое письмо.",
+  "Each verification link is valid for 5 minutes.": "Каждая ссылка действительна в течение 5 минут.",
+  "Resend verification email": "Отправить письмо повторно",
+  "A new verification email has been sent.": "Новое письмо для подтверждения отправлено.",
+  "Could not check verification. Try again or request a new email.": "Не удалось проверить статус. Повторите попытку или запросите новое письмо."
 }

@@ -46,7 +46,7 @@ function providerSettingsPath(scope: ProviderScope, projectId: string) {
 }
 export type ProviderConfigDirectory = { effective: string; globalSetting: string | null; projectSetting: string | null; inherited: string | null };
 export const desktopApi = {
-  memberEmailAuth: (body: { action: string; email: string; password?: string; name?: string; otp?: string }) => request<Partial<MemberAccounts> & { verifyEmail?: boolean; verified?: boolean; sent?: boolean; licenseLink?: { linked?: boolean } | null }>(API_PATH.MEMBER_EMAIL_AUTH, 'POST', body),
+  memberEmailAuth: (body: { action: string; email: string; password?: string; name?: string; ticket?: string }) => request<Partial<MemberAccounts> & { verifyEmail?: boolean; verification?: { ticket: string; expiresAt: string; status?: string }; sent?: boolean; licenseLink?: { linked?: boolean } | null }>(API_PATH.MEMBER_EMAIL_AUTH, 'POST', body),
   memberAccounts: () => request<MemberAccounts>(API_PATH.MEMBER_ACCOUNTS, 'GET'),
   memberAuthConfig: () => request<{ ready: boolean; providers: { google: boolean; github: boolean; email: boolean } }>(API_PATH.MEMBER_AUTH_CONFIG, 'GET'),
   beginMemberLogin: (provider: 'google' | 'github') => request<MemberLoginRequest>(API_PATH.MEMBER_AUTH_REQUESTS, 'POST', { provider }),

@@ -119,5 +119,13 @@
   "Full-stack developer": "مطوّر شامل",
   "Product engineer": "مهندسة منتجات",
   "Reviews": "المراجعات",
-  "Carousel": "عرض شرائح"
+  "Carousel": "عرض شرائح",
+  "Click the verification button in the email we sent you. This screen updates automatically.": "انقر على زر التحقق في البريد الذي أرسلناه. يتم تحديث هذه الشاشة تلقائيًا.",
+  "Verification link expires in {{time}}": "تنتهي صلاحية رابط التحقق خلال {{time}}",
+  "Email verified. Signing in…": "تم التحقق من البريد. جارٍ تسجيل الدخول…",
+  "This verification link has expired. Request a new email.": "انتهت صلاحية هذا الرابط. اطلب بريدًا جديدًا.",
+  "Each verification link is valid for 5 minutes.": "كل رابط تحقق صالح لمدة 5 دقائق.",
+  "Resend verification email": "إعادة إرسال بريد التحقق",
+  "A new verification email has been sent.": "تم إرسال بريد تحقق جديد.",
+  "Could not check verification. Try again or request a new email.": "تعذّر التحقق من الحالة. حاول مجددًا أو اطلب بريدًا جديدًا."
 }

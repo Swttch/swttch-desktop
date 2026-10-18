@@ -20,6 +20,7 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
   let finish, opened = [], notices = [], startedProviders = [];
   const poll = new Promise(resolve => { finish = () => resolve({ ...signedIn, licenseLink }); });
   const api = {
+    memberEmailAuth: options.emailAuth,
     memberAccounts: () => options.accounts || Promise.resolve(options.signedIn ? signedIn : empty),
     memberAuthConfig: async () => ({ ready: true, providers: { google: true, github: true, email: true } }),
     beginMemberLogin: async provider => { startedProviders.push(provider); return ({ id: 'request-a', userCode: 'ABCD1234', url: 'https://just-swttch.com/login?user_code=ABCD1234', interval: 1 }); },
@@ -29,7 +30,9 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
   let now = 0, nextTimer = 0; const timers = new Map();
   dom.window.setTimeout = (callback, delay) => { const id = ++nextTimer; timers.set(id, { callback, at: now + delay }); return id; };
   dom.window.clearTimeout = id => timers.delete(id);
-  async function advance(ms) { now += ms; await React.act(async () => { for (const [id, timer] of timers) if (timer.at <= now) { timers.delete(id); timer.callback(); } }); await flush(); }
+  dom.window.setInterval = (callback, delay) => { const id = ++nextTimer; timers.set(id, { callback, at: now + delay, interval: delay }); return id; };
+  dom.window.clearInterval = id => timers.delete(id);
+  async function advance(ms) { now += ms; await React.act(async () => { for (const [id, timer] of timers) if (timer.at <= now) { if (timer.interval) timer.at = now + timer.interval; else timers.delete(id); timer.callback(); } }); await flush(); }
   if (options.reducedMotion) dom.window.matchMedia = query => ({ matches: query.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} });
   dom.window.open = url => { opened.push(url); };
   const filename = join(__dirname, '../renderer/src/MemberAuth.tsx');
@@ -231,4 +234,21 @@ test('a browser denial returns to sign-in with an explanation', async t => {
  assert.ok(document.querySelector('input[type=email]'));
  assert.match(document.body.textContent, /계정 연결을 거절했습니다/);
  assert.doesNotMatch(document.querySelector('h1').textContent, /로그인하는 중/);
+});
+
+test('email link waiting shows server deadline, expiry and a refreshed timer after resending without a code field', async t => {
+ let clock = Date.now(), deadline = clock + 2000, ticket = 'a'.repeat(64);
+ t.mock.method(Date, 'now', () => clock);
+ const f = await fixture(t, false, null, false, { emailAuth: async input => {
+  if (input.action === 'resend') { ticket = 'b'.repeat(64); deadline = clock + 300000; }
+  const verification = { ticket, expiresAt: new Date(deadline).toISOString(), status: 'pending' };
+  return input.action === 'verification-status' ? { verification } : { verifyEmail: true, verification, sent: input.action === 'resend' };
+ } });
+ await React.act(async () => document.querySelector('form').dispatchEvent(new f.dom.window.Event('submit', { bubbles: true, cancelable: true }))); await f.flush();
+ assert.equal(document.querySelector('input[autocomplete="one-time-code"]'), null);
+ assert.match(document.body.textContent, /00:02/);
+ clock += 3000; await f.advance(3000);
+ assert.match(document.body.textContent, /인증 링크가 만료/);
+ await React.act(async () => [...document.querySelectorAll('button')].find(button => button.textContent === '인증 이메일 다시 보내기').click()); await f.flush();
+ assert.match(document.body.textContent, /05:00/);
 });

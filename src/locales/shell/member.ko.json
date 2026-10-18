@@ -80,5 +80,13 @@
   "Account connection was declined. You can sign in again.": "계정 연결을 거절했습니다. 다시 로그인할 수 있습니다.",
   "Check your email and password. If you do not have an account, sign up first.": "이메일과 비밀번호를 확인해 주세요. 계정이 없다면 먼저 회원가입해 주세요.",
   "Could not verify this sign-in request. Restart Swttch and try again.": "로그인 요청을 확인하지 못했습니다. Swttch를 다시 실행한 뒤 시도해 주세요.",
-  "Reviews": "리뷰"
+  "Reviews": "리뷰",
+  "Click the verification button in the email we sent you. This screen updates automatically.": "보내드린 이메일의 인증 버튼을 클릭해 주세요. 이 화면은 자동으로 갱신됩니다.",
+  "Verification link expires in {{time}}": "인증 링크 만료까지 {{time}}",
+  "Email verified. Signing in…": "이메일 인증 완료. 로그인하는 중…",
+  "This verification link has expired. Request a new email.": "인증 링크가 만료되었습니다. 새 이메일을 요청해 주세요.",
+  "Each verification link is valid for 5 minutes.": "인증 링크는 발송 후 5분 동안 유효합니다.",
+  "Resend verification email": "인증 이메일 다시 보내기",
+  "A new verification email has been sent.": "새 인증 이메일을 보냈습니다.",
+  "Could not check verification. Try again or request a new email.": "인증 상태를 확인하지 못했습니다. 다시 시도하거나 새 이메일을 요청해 주세요."
 }

@@ -29,14 +29,16 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
   const send = transport || (async (path, { method = 'GET', body, token } = {}) => {
     const response = await fetch(new URL(path, origin), { method, headers: { 'content-type': 'application/json', origin: origin.origin, ...(token ? { authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(15000) });
     const result = await response.json();
+    const ticket = response.headers.get('x-swttch-verification-ticket'), expiresAt = response.headers.get('x-swttch-verification-expires-at');
+    const verification = ticket && expiresAt ? { ticket, expiresAt } : undefined;
     if (!response.ok) {
       const reason = result.code || result.error;
       const message = reason === 'INVALID_EMAIL_OR_PASSWORD' ? 'Check your email and password. If you do not have an account, sign up first.'
         : ['MISSING_OR_NULL_ORIGIN', 'INVALID_ORIGIN'].includes(reason) ? 'Could not verify this sign-in request. Restart Swttch and try again.'
         : result.error_description || result.message || result.error || 'Swttch server is unavailable.';
-      const error = new Error(message); error.status = response.status; error.reason = reason; throw error;
+      const error = new Error(message); error.status = response.status; error.reason = reason; error.verification = verification; throw error;
     }
-    return result;
+    return verification ? { ...result, verification } : result;
   });
   function legacy() {
     try { const profile = JSON.parse(readFileSync(join(pluginHome, 'profile.json'), 'utf8')); return typeof profile.uuid === 'string' && profile.uuid.length > 0; } catch { return false; }
@@ -92,7 +94,7 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
   return {
     read,
     async email(input) {
-      const { action, email, password, name, otp } = input || {};
+      const { action, email, password, name, ticket } = input || {};
       if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Enter a valid email address.');
       if (['sign-in', 'sign-up'].includes(action) && (typeof password !== 'string' || password.length < 8 || password.length > 128)) throw new Error('Use a password with 8–128 characters.');
       if (action === 'sign-in') {
@@ -101,23 +103,24 @@ function createMemberAuth({ home, accounts, pluginHome = join(homedir(), '.claud
           if (!result.token) throw new Error('Swttch did not return a login session.');
           return saveSession(result.token);
         } catch (error) {
-          if (error.reason === 'EMAIL_NOT_VERIFIED') return { verifyEmail: true };
+          if (error.reason === 'EMAIL_NOT_VERIFIED') return { verifyEmail: true, verification: error.verification };
           throw error;
         }
       }
       if (action === 'sign-up') {
         if (typeof name !== 'string' || !name.trim() || name.length > 100) throw new Error('Enter your name.');
-        await send('/api/auth/sign-up/email', { method: 'POST', body: { email, password, name: name.trim() } });
-        return { verifyEmail: true };
+        const result = await send('/api/auth/sign-up/email', { method: 'POST', body: { email, password, name: name.trim() } });
+        return { verifyEmail: true, verification: result.verification };
       }
-      if (action === 'verify') {
-        if (typeof otp !== 'string' || !/^\d{6}$/.test(otp)) throw new Error('Enter the 6-digit verification code.');
-        await send('/api/auth/email-otp/verify-email', { method: 'POST', body: { email, otp } });
-        return { verified: true };
+      if (action === 'verification-status') {
+        if (typeof ticket !== 'string' || !/^[a-f0-9]{64}$/.test(ticket)) throw new Error('Verification request not found.');
+        const result = await send('/api/auth/email-verification/status', { method: 'POST', body: { ticket } });
+        if (result.email?.toLowerCase() !== email.toLowerCase()) throw new Error('Verification request not found.');
+        return { verification: { ...result, ticket } };
       }
       if (action === 'resend') {
-        await send('/api/auth/email-otp/send-verification-otp', { method: 'POST', body: { email, type: 'email-verification' } });
-        return { sent: true };
+        const result = await send('/api/auth/send-verification-email', { method: 'POST', body: { email } });
+        return { sent: true, verification: result.verification };
       }
       if (action === 'reset') {
         await send('/api/auth/request-password-reset', { method: 'POST', body: { email, redirectTo: new URL('/login', origin).href } });

@@ -119,5 +119,13 @@
   "Full-stack developer": "全栈开发者",
   "Product engineer": "产品工程师",
   "Reviews": "评价",
-  "Carousel": "轮播"
+  "Carousel": "轮播",
+  "Click the verification button in the email we sent you. This screen updates automatically.": "请点击我们发送的邮件中的验证按钮。此页面会自动更新。",
+  "Verification link expires in {{time}}": "验证链接将在 {{time}} 后过期",
+  "Email verified. Signing in…": "邮箱已验证，正在登录…",
+  "This verification link has expired. Request a new email.": "验证链接已过期，请重新发送邮件。",
+  "Each verification link is valid for 5 minutes.": "每个验证链接的有效期为5分钟。",
+  "Resend verification email": "重新发送验证邮件",
+  "A new verification email has been sent.": "新的验证邮件已发送。",
+  "Could not check verification. Try again or request a new email.": "无法检查验证状态，请重试或重新发送邮件。"
 }
