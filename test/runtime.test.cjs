@@ -41,17 +41,24 @@ test('control identity survives host restarts and differs across app data roots'
 
 test('launcher reads split readiness, encodes project, and terminates owned child', async t => {
   const path = fixture(t, `
+    import { createServer } from 'node:http';
     if (process.env.PORT !== '12345' || process.env.CCG_BIND !== '127.0.0.1') process.exit(2);
-    process.stdout.write('PORT:');
-    setTimeout(() => process.stdout.write('12345\\n'), 20);
-    setInterval(() => {}, 1000);
+    createServer((req, res) => {
+      res.setHeader('Content-Type', 'application/json');
+      if (req.url === '/version') return res.end('{"version":"0.35.2"}');
+      if (req.headers['x-ccg-token'] !== process.env.CCG_AUTH_TOKEN) { res.writeHead(401); return res.end('{}'); }
+      res.end(req.url === '/internal/status' ? '{"sessions":{"total":0},"connections":{}}' : '{"code":"fresh-code"}');
+    }).listen(12345, '127.0.0.1', () => {
+      process.stdout.write('PORT:');
+      setTimeout(() => process.stdout.write('12345\\n'), 20);
+    });
     process.on('SIGTERM', () => process.exit(0));
   `);
   const backend = new Backend({ runtime: path, home: path, port: 12345, token: 'test-token' });
   t.after(() => backend.stop());
-  assert.equal(await backend.start(), 12345);
+  assert.deepEqual(await Promise.all([backend.start(), backend.start()]), [12345, 12345]);
   const child = backend.child;
-  await assert.rejects(backend.start(), /실행 중인 채팅 서버/);
+  assert.equal(await backend.start(), 12345);
   assert.equal(backend.child, child);
   const url = new URL(backend.url('/work/한글 & project'));
   assert.equal(url.searchParams.get('workingDir'), '/work/한글 & project');
@@ -60,6 +67,9 @@ test('launcher reads split readiness, encodes project, and terminates owned chil
   await backend.stop();
   assert.equal(child.exitCode, 0);
   assert.equal(backend.child, null);
+  assert.equal(await backend.start(), 12345);
+  assert.notEqual(backend.child, child);
+  await backend.stop();
 });
 
 test('missing runtime and early child exit produce recoverable launch failures', async t => {
@@ -75,9 +85,10 @@ test('launcher attaches only to an authenticated existing backend and never stop
   let authenticated = false;
   const server = createServer((req, res) => {
     res.setHeader('Content-Type', 'application/json');
-    if (req.url === '/version') return res.end('{"version":"0.34.0","capabilities":{"desktopMemberEntitlement":true}}');
+    if (req.url === '/version') return res.end('{"version":"0.35.2"}');
     authenticated = req.headers['x-ccg-token'] === 'test-token';
-    res.writeHead(authenticated ? 200 : 401); res.end('{}');
+    res.writeHead(authenticated ? 200 : 401);
+    res.end(req.url === '/internal/status' ? '{"sessions":{"total":0},"connections":{}}' : '{"code":"fresh-code"}');
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
@@ -90,14 +101,45 @@ test('launcher attaches only to an authenticated existing backend and never stop
   assert.equal(authenticated, true); assert.equal(backend.child, null);
   await backend.stop();
   assert.equal((await fetch(`http://127.0.0.1:${port}/version`)).status, 200);
+  assert.equal(await backend.start(), port);
+  assert.equal(backend.child, null);
 });
 
-test('an older running backend cannot silently apply plugin rights to Desktop members', async t => {
-  const server = createServer((_req, res) => { res.setHeader('Content-Type', 'application/json'); res.end('{"version":"0.34.0"}'); });
+test('a version-only server is rejected with its port and version, even if it claims member support', async t => {
+  const server = createServer((_req, res) => { res.setHeader('Content-Type', 'application/json'); res.end('{"version":"0.34.0","capabilities":{"desktopMemberEntitlement":true}}'); });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => { server.closeAllConnections(); server.close(); });
   const backend = new Backend({ runtime: '/missing', token: 'fixture', port: server.address().port });
-  await assert.rejects(backend.start(), /회원 권한/);
+  await assert.rejects(backend.start(), error => error.message.includes('0.34.0') && error.message.includes(String(server.address().port)));
+  assert.equal(backend.port, null);
+});
+
+test('a newly launched version-only server fails the same compatibility check and is cleaned up', async t => {
+  const path = fixture(t, `
+    import { createServer } from 'node:http';
+    createServer((_req, res) => { res.setHeader('Content-Type', 'application/json'); res.end('{"version":"0.34.0"}'); })
+      .listen(Number(process.env.PORT), '127.0.0.1', () => console.log('PORT:' + process.env.PORT));
+  `);
+  const backend = new Backend({ runtime: path, home: path, port: 12347, token: 'fixture' });
+  t.after(() => backend.stop());
+  await assert.rejects(backend.start(), /0.34.0/);
+  assert.equal(backend.port, null);
+  assert.equal(backend.child, null);
+});
+
+test('a backend without local pairing is rejected without stopping the existing server', async t => {
+  const server = createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/version') return res.end('{"version":"0.35.2"}');
+    if (req.url === '/internal/status') return res.end('{"sessions":{"total":0},"connections":{}}');
+    res.writeHead(404); res.end('{}');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.closeAllConnections(); server.close(); });
+  const backend = new Backend({ runtime: '/missing', port: server.address().port, token: 'fixture' });
+  await assert.rejects(backend.start(), /페어링/);
+  await backend.stop();
+  assert.equal((await fetch(`http://127.0.0.1:${server.address().port}/version`)).status, 200);
 });
 
 test('session URLs always retain absolute workingDir for new and existing sessions on the fixed webview port', () => {

@@ -14,6 +14,18 @@
 - 앱 소유 로컬 호스트가 종료되면 ‘다시 연결’ 또는 ‘종료’를 선택하는 네이티브 안내를 표시합니다. 다시 연결하면 호스트를 재실행하고 마지막 저장 대화를 엽니다. 재실행 실패는 오류로 표시하며 자동 재시작을 반복하지 않습니다.
 - 대화 복원과 작업 재개는 구분합니다. 중단된 CLI 작업이나 이전 프롬프트를 자동으로 실행·재전송하지 않습니다. 사용자가 대화를 보고 다음 요청을 보냅니다.
 
+## Runtime compatibility
+
+Desktop validates the same transport contract when attaching to an existing CCG server and after launching its own runtime. A `PORT:` line alone is not readiness. The checks require a JSON `/version` response, an authenticated `/internal/status` response with connection and session information, and an authenticated `/internal/local-pair` response containing a pairing code. The server is exposed to the shell only after all checks pass. Overlapping starts on the same launcher share one attempt.
+
+These checks use APIs already provided by CCG; they do not depend on the unimplemented `desktopMemberEntitlement` advertisement. They establish chat transport compatibility, not member entitlement support. Desktop sign-in remains required, and member-specific paid-feature authorization in the embedded runtime remains a separate integration gap. Do not advertise or infer that integration from a successful startup.
+
+An incompatible or unauthenticated existing server is left running. The error identifies the port and, when available, the version and failed API, with recovery instructions for the app that owns it. A newly launched runtime that fails validation is stopped and may be retried. Stopping Desktop never stops an attached, independently owned server.
+
+The regression tests cover legacy version-only responses, misleading capability advertisements, invalid authentication, missing pairing support, child cleanup, concurrent starts, and repeated owned and attached startup. Actual Electron chat loading must also be verified; passing these HTTP checks does not prove the embedded document has rendered.
+
+Verified on 2026-11-06: all 183 Desktop tests and the Desktop production build passed. The independently launched CCG 0.35.2 on port 19836 remained running across two Electron launches and normal shutdown. Electron opened a new chat for `/private/tmp/ccg-demo`, displayed its message composer, and restored chat views after restart. No prompt was sent. In a separate temporary home on port 19837, the existing local CCG 0.35.3 runtime completed two owned start/stop cycles with child cleanup. No plugin, shared backend, or shared webview source was changed or rebuilt for these checks.
+
 ## Embedded document loading
 
 Chat frames continue to load concurrently. The shell displays a document after its initial session path and working directory match the requested view and the existing chat app's document root is present; the document title is metadata, not a readiness signal. Empty or default titles retain the saved title of an existing tab until the chat provides a title. History and agent connection loading remain visible inside the chat UI.
