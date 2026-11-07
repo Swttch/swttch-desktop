@@ -23,7 +23,7 @@ Tailwind v4 `@theme`의 단일 소스는 `renderer/src/shell.css`다.
 | divider | `#393939` | 미세한 영역 구분 |
 | dev-line | `#c4ff46` | 상단의 개발 모드 2px 라인 |
 
-첫 시각 기준은 첨부된 다크 테마다. 폰트는 시스템 UI 글꼴을 사용한다. html/body 기본 크기는 사용자 지정 **14px**다. rem 기반 Tailwind 크기는 이 값을 기준으로 계산한다. 별도 마케팅용 디스플레이 글꼴을 도입하지 않는다.
+첫 시각 기준은 첨부된 다크 테마다. The shell shares the original GUI theme preference. App subscribes on every route and applies the resolved theme to html data-theme and color-scheme; system follows OS changes. The light palette overrides the same semantic tokens in shell.css. Use those tokens for settings and menus instead of fixed dark shades. 폰트는 시스템 UI 글꼴을 사용한다. html/body 기본 크기는 사용자 지정 **14px**다. rem 기반 Tailwind 크기는 이 값을 기준으로 계산한다. 별도 마케팅용 디스플레이 글꼴을 도입하지 않는다.
 
 ## 구조
 

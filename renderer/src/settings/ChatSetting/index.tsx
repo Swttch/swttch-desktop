@@ -16,7 +16,7 @@ import {AgentSetting} from '../AgentSetting';
 
 const topics=[['conversation','appearance.chat.sectionTitle'],['composer','general.composer.title'],['diff','diffView.sectionTitle'],['voice','general.voice.title'],['runtime','nav.cli'],['advanced','advanced.title'],['privacy','nav.privacy'],['browser','nav.browser'],['tunnel','nav.tunnel'],['account','nav.account']] as const;
 export function ChatSetting({page='chat'}:{page?:'chat'|'appearance'|'notifications'}){
- const copy=useSettingsCopy();const t=useChatCopy();const location=useLocation();const router=useRouter();const query=useChatSettings(true);
+ const copy=useSettingsCopy();const t=useChatCopy();const location=useLocation();const router=useRouter();const query=useChatSettings();
  const selected=new URLSearchParams(location.search).get('topic');const topic=topics.find(([id])=>id===selected)?.[0]||'conversation';
  if(query.error&&!query.data)return <div role="alert"><p>{query.error.message}</p><button type="button" className="settings-select" onClick={()=>void query.refetch()}>{copy.retry}</button></div>;
  if(!query.data)return <p role="status" className="text-muted">{copy.agentLoading}</p>;

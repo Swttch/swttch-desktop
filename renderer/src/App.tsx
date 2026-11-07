@@ -33,6 +33,7 @@ import { interfaceDirection, interfaceLocale } from '../../src/interface-languag
 import { SettingsPage, SettingsSidebar, AppAccountMenu } from './SettingsPage';
 import { WorkspaceSurface, type WorkspaceSurfaceHandle } from './WorkspaceSurface';
 import type { WorkspaceView } from '../../src/workspace-layout.mjs';
+import {useShellTheme} from './useShellTheme';
 
 enum IconName { Folder, Chat, Sidebar, SidebarCollapsed, Plus, Home, History, Search, Refresh, Compose }
 function Icon({ name, solid = false, className = '' }: { name: IconName; solid?: boolean; className?: string }) { useShellTranslation();
@@ -58,6 +59,7 @@ function IconButton({ label, icon, shortcut, className = '', solid = false, tool
 const sidebarShortcut = (event: KeyboardEvent) => event.shiftKey && (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's';
 
 export function App() { useShellTranslation();
+  useShellTheme();
   const settingsCopy = useSettingsCopy();
   const general = useSettingsStore(state => state.values.general);
   useLayoutEffect(() => {
