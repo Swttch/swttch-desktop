@@ -115,3 +115,7 @@ Control copy, directory placeholders and lock explanations reuse the plugin's 12
 The outer Settings sidebar keeps a single Claude Code entry. Its title and scope/project controls remain above an internal two-column layout: the official topic menu on the left and the selected topic on the right. The menu and content use the enclosing settings page scroll; neither panel has its own overflow container. Narrow content areas use a wrapping topic menu.
 
 Topic selection uses the existing provider route with a `topic` query parameter, for example `/settings/providers/claude-code?topic=permission-settings`. This gives each topic a shareable URL and supports refresh and browser back/forward. The base URL and unknown topic IDs display Model and responses. Topic navigation does not reset the shared scope/project view state. Only the selected section mounts, retaining the existing closed setting-item components.
+
+## Artifacts (2026-11-08)
+
+Tools now exposes `$.enableArtifact` through the existing scoped native settings API, with the usual inheritance/reset badge. The description reuses the plugin's localized summary: any false value disables artifacts; a true value in another file cannot override it. The exact reference is [Disable artifacts](https://code.claude.com/docs/en/artifacts#disable-artifacts), checked on 2026-11-08. Availability still depends on Claude authentication, provider and organization policy; the toggle does not grant access. GUI preferences and member billing are not written by this control.

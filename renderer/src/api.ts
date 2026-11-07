@@ -46,6 +46,11 @@ function providerSettingsPath(scope: ProviderScope, projectId: string) {
 }
 export type ProviderConfigDirectory = { effective: string; globalSetting: string | null; projectSetting: string | null; inherited: string | null };
 export const desktopApi = {
+  prepareChatSessions: (projectId:number) => request<{updated:string[];running:string[];changedMeanwhile:string[];failed:string[]}>(API_PATH.CHAT_SESSION_PREPARATIONS,'POST',{projectId}),
+  chatSettings: () => request<{status:string;settings:Record<string,SettingValue>}>(API_PATH.CHAT_SETTINGS,'GET'),
+  updateChatSettings: (key:string,value:SettingValue) => request<{status:string;settings:Record<string,SettingValue>}>(API_PATH.CHAT_SETTINGS,'PATCH',{key,value}),
+  chatCatalog: (kind:string) => request<{sounds?:{id:string;label:string}[];terminals?:{name:string;path:string}[];editors?:{id:string;name:string;path:string}[]}>(API_PATH.CHAT_CATALOG+'?kind='+kind,'GET'),
+  previewChatSound: (soundId:string,volumeStep:number) => request(API_PATH.CHAT_SOUND_PREVIEWS,'POST',{soundId,volumeStep}),
   memberEmailAuth: (body: { action: string; email: string; password?: string; name?: string; ticket?: string }) => request<Partial<MemberAccounts> & { verifyEmail?: boolean; verification?: { ticket: string; expiresAt: string; status?: string }; sent?: boolean; licenseLink?: { linked?: boolean } | null }>(API_PATH.MEMBER_EMAIL_AUTH, 'POST', body),
   memberAccounts: () => request<MemberAccounts>(API_PATH.MEMBER_ACCOUNTS, 'GET'),
   memberAuthConfig: () => request<{ ready: boolean; providers: { google: boolean; github: boolean; email: boolean } }>(API_PATH.MEMBER_AUTH_CONFIG, 'GET'),
@@ -107,7 +112,7 @@ export const desktopApi = {
   deleteSession: (projectId: string, sessionId: string) => request<void>(replacePathParams(API_PATH.PROJECT_SESSION, { projectId, sessionId }), 'DELETE'),
   markSessionRead: (projectId: string, sessionId: string) => request<void>(replacePathParams(API_PATH.SESSION_READS, { projectId, sessionId }), 'POST', {}),
   migrateProjects: () => request<{ imported: number; enriched: number; unchanged: number; total: number; state: DesktopState }>(API_PATH.PROJECT_IMPORTS, 'POST', {}),
-  settingsView: () => request<{ url: string }>(API_PATH.SETTINGS_VIEWS, 'POST', {}),
+  settingsView: (section?:string) => request<{ url: string }>(API_PATH.SETTINGS_VIEWS, 'POST', {section}),
   saveViewSession: (body: { sessionId: string; projectId: number }) => request<DesktopState>(API_PATH.WORKSPACE, 'PATCH', body),
   closeView: () => request<DesktopState>(API_PATH.WORKSPACE, 'DELETE'),
   retry: () => request<DesktopState>(API_PATH.BACKEND_RESTARTS, 'POST', {}),

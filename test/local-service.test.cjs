@@ -69,6 +69,8 @@ async function setup(t, allowedOrigins = [], registerProject = true, sourceConfi
       else if (message.type === 'GET_CLI_CONFIG') result = { status: 'ok', controlResponse: { response: { response: { models: [{ value: 'sonnet', displayName: 'Sonnet', supportedEffortLevels: ['low', 'high'], futureField: 'preserved' }] } } } };
       else if (message.type === 'GET_CLAUDE_SETTINGS') result = { status: 'ok', settings: message.payload.scope === 'project' ? {} : { language: 'english', futureSetting: { preserved: true } }, overrides: [] };
       else if (message.type === 'SAVE_CLAUDE_SETTINGS') result = settingsFailures.has(message.payload.key) ? { status: 'error', error: 'Fixture provider failure' } : { status: 'ok' };
+      else if (message.type === 'UPDATE_SESSIONS_ENTRYPOINT') result={status:'ok',updated:['fixture'],running:[],changedMeanwhile:[],failed:[]};
+      else if (['LIST_SYSTEM_SOUNDS','GET_AVAILABLE_TERMINALS','GET_AVAILABLE_EDITORS','PLAY_SYSTEM_SOUND'].includes(message.type)) result={status:'ok',futureField:{preserved:true}};
       else if (message.type === 'GET_SETTINGS') result.settings = { includeNestedSessions: nestedSettings.get(message.payload.workingDir) ?? true };
       else if (message.type === 'SAVE_SETTINGS' && settingsFailures.has(message.payload.key)) result = { status: 'error', error: 'Fixture settings failure' };
       else if (message.type === 'SAVE_SETTINGS') nestedSettings.set(message.payload.workingDir, message.payload.value);
@@ -894,4 +896,53 @@ test("Vite forwards authenticated sockets and rejects expired sessions without p
   assert.equal(foreign.statusCode, 403);
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(errors, []);
+});
+
+test('chat preferences have a member-authenticated CSRF-protected API separate from Claude native settings',async t=>{
+ const {base,client,backendRequests,settingsFailures}=await setup(t);
+ const headers=await client(); const path=base+'/desktop-api/chat-settings';
+ assert.equal((await fetch(path)).status,401);
+ const response=await fetch(path,{headers});assert.equal(response.status,200);
+ assert.equal((await response.json()).settings.includeNestedSessions,true);
+ assert.equal((await fetch(path,{method:'PATCH',headers:{cookie:headers.cookie,'content-type':'application/json'},body:'{"key":"hideToolCalls","value":true}'})).status,403);
+ assert.equal((await fetch(path,{method:'PATCH',headers,body:'{"key":"hideToolCalls","value":true}'})).status,200);
+ assert.deepEqual(backendRequests.filter(r=>r.type==='SAVE_SETTINGS').at(-1).payload,{scope:'global',key:'hideToolCalls',value:true});
+ assert.equal((await fetch(path,{method:'PATCH',headers,body:'{"key":"enableArtifact","value":true}'})).status,400);
+ settingsFailures.add('hideToolCalls');
+ assert.equal((await fetch(path,{method:'PATCH',headers,body:'{"key":"hideToolCalls","value":false}'})).status,502);
+ assert.equal(backendRequests.some(r=>r.type==='SAVE_CLAUDE_SETTINGS'),false);
+});
+
+test('chat catalogs expose only allowlisted runtime reads and sound preview is CSRF protected',async t=>{
+ const {base,client,backendRequests}=await setup(t); const headers=await client();
+ for(const [kind,type] of [['sounds','LIST_SYSTEM_SOUNDS'],['terminals','GET_AVAILABLE_TERMINALS'],['editors','GET_AVAILABLE_EDITORS']]){
+  assert.equal((await fetch(base+'/desktop-api/chat-settings/catalog?kind='+kind,{headers})).status,200);
+  assert.equal(backendRequests.at(-1).type,type);
+ }
+ assert.equal((await fetch(base+'/desktop-api/chat-settings/catalog?kind=DELETE_SESSION',{headers})).status,400);
+ const path=base+'/desktop-api/chat-settings/sound-previews';
+ assert.equal((await fetch(path,{method:'POST',headers:{cookie:headers.cookie},body:'{}'})).status,403);
+ assert.equal((await fetch(path,{method:'POST',headers,body:'{"soundId":"Glass","volumeStep":5}'})).status,200);
+ assert.deepEqual(backendRequests.at(-1).payload,{soundId:'Glass',volumeStep:5});
+});
+
+test('preparing Claude Desktop imports requires an explicit registered project and CSRF',async t=>{
+ const {base,client,backendRequests,project}=await setup(t);const headers=await client();const path=base+'/desktop-api/chat-settings/session-import-preparations';
+ const projects=await (await fetch(base+'/desktop-api/projects',{headers})).json();const projectId=projects.projects.find(p=>p.path===project).id;
+ assert.equal((await fetch(path,{method:'POST',headers:{cookie:headers.cookie},body:JSON.stringify({projectId})})).status,403);
+ assert.equal((await fetch(path,{method:'POST',headers,body:'{"projectId":999999}'})).status,404);
+ assert.equal((await fetch(path,{method:'POST',headers,body:JSON.stringify({projectId})})).status,200);
+ assert.deepEqual(backendRequests.at(-1).payload,{workingDir:project});assert.equal(backendRequests.at(-1).type,'UPDATE_SESSIONS_ENTRYPOINT');
+});
+
+test('specialized management views remain allowlisted and native artifact edits use only the Claude settings protocol',async t=>{
+ const {base,client,backendRequests}=await setup(t);const headers=await client();
+ for(const section of ['privacy','browser','tunnel','account']){
+  const response=await fetch(base+'/desktop-api/settings-views',{method:'POST',headers,body:JSON.stringify({section})});assert.equal(response.status,201);
+  const url=new URL((await response.json()).url,base);assert.equal(url.pathname,'/settings/'+section);assert.equal(url.searchParams.get('is_desktop'),'1');assert.ok(url.searchParams.get('workingDir'));
+ }
+ assert.equal((await fetch(base+'/desktop-api/settings-views',{method:'POST',headers,body:'{"section":"https://example.test"}'})).status,400);
+ assert.equal((await fetch(base+'/desktop-api/providers/claude-code/settings?scope=global',{method:'PATCH',headers,body:'{"key":"enableArtifact","value":false}'})).status,200);
+ assert.deepEqual(backendRequests.filter(r=>r.type==='SAVE_CLAUDE_SETTINGS').at(-1).payload,{key:'enableArtifact',value:false,scope:'global'});
+ assert.equal(backendRequests.some(r=>r.type==='SAVE_SETTINGS'&&r.payload.key==='enableArtifact'),false);
 });

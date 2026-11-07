@@ -46,7 +46,7 @@ test('production host serves settings deep links and proxies agent settings', as
 });
 test('reference navigation exposes unfinished categories without making them navigable', async () => {
   const { settingsItems, resolveSettingsPath, findSettings } = await import('../src/settings-navigation.mjs');
-  for (const label of ['알림', '가져오기', '프로필', '모양', '자녀 보호', '음성 스타일', '저장 공간', '구성', '플러그인', '비밀번호', '컴퓨터 사용', '컴퓨터 기록', '앱샷']) {
+  for (const label of ['가져오기', '프로필', '자녀 보호', '음성 스타일', '저장 공간', '구성', '플러그인', '비밀번호', '컴퓨터 사용', '컴퓨터 기록', '앱샷']) {
     const item = settingsItems.find(item => item.label === label);
     assert.ok(item, `Missing visible category: ${label}`);
     assert.equal(item.disabled, true);
@@ -54,5 +54,7 @@ test('reference navigation exposes unfinished categories without making them nav
   }
   assert.equal(settingsItems.find(item => item.path === '/settings/general').group, '개인');
   assert.equal(findSettings('플러그인')[0].disabled, true);
-  assert.equal(resolveSettingsPath('/settings/notifications'), '/settings/general');
+  assert.equal(resolveSettingsPath('/settings/notifications'), '/settings/notifications');
+  assert.equal(resolveSettingsPath('/settings/appearance'), '/settings/appearance');
+  for(const path of ['/settings/notifications','/settings/appearance']) assert.notEqual(settingsItems.find(item=>item.path===path).disabled,true);
 });

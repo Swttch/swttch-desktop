@@ -9,6 +9,7 @@ const { API_PATH } = require('./api-paths.mjs');
 const { isShellSettingsRequest } = require('./settings-navigation.mjs');
 const { PATH } = require('./paths.mjs');
 const { Backend } = require('./backend.cjs');
+const { createChatSettings } = require('./chat-settings.mjs');
 const { createFolderDialog } = require('./folder-dialog.cjs');
 const { projectDescendants } = require('./database/project-hierarchy.cjs');
 const { openStore } = require('./store.cjs');
@@ -138,6 +139,8 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
   });
   if (!suppliedBackend && !process.env.SWTTCH_RUNTIME_DIR) backend.webview = join(pluginRoot, 'webview/dist');
 
+  const chatSettings = createChatSettings((type, payload) => backendRequest(backend, type, payload));
+
   const state = session => ({
     settings: store.settings.read(),
     workspaceLayoutVersion: 1,
@@ -255,6 +258,40 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
       } catch (error) { return json(res, error.status === 409 ? 409 : 400, { error: error.message }); }
     }
     if (![API_PATH.EVENTS, API_PATH.SETTINGS].includes(path) && !(await memberAuth.read()).activeAccountId) return json(res, 401, { error: 'Sign in to your Swttch account.' });
+    if (path === API_PATH.CHAT_SESSION_PREPARATIONS) {
+      if (req.method !== 'POST') return json(res,405,{error:'Method not allowed'});
+      if (req.headers['x-swttch-csrf'] !== session.csrf) return json(res,403,{error:'Invalid request token'});
+      try {
+        const body = await readBody(req);
+        const project = store.projects().find(row=>row.id===body.projectId&&!row.hiddenAt);
+        if (!project) return json(res,404,{error:'Project not found.'});
+        const result = await backendRequest(backend,'UPDATE_SESSIONS_ENTRYPOINT',{workingDir:project.path});
+        if (result.status !== 'ok' || !Array.isArray(result.updated)) throw new Error(result.error || 'Could not prepare sessions. Update the chat runtime and try again.');
+        return json(res,200,result);
+      } catch(error) {return json(res,502,{error:error.message});}
+    }
+    if (path === API_PATH.CHAT_CATALOG || path === API_PATH.CHAT_SOUND_PREVIEWS) {
+      const preview = path === API_PATH.CHAT_SOUND_PREVIEWS;
+      if (req.method !== (preview ? 'POST' : 'GET')) return json(res,405,{error:'Method not allowed'});
+      if (preview && req.headers['x-swttch-csrf'] !== session.csrf) return json(res,403,{error:'Invalid request token'});
+      try {
+        const kind = new URL(req.url,'http://localhost').searchParams.get('kind');
+        const types = {sounds:'LIST_SYSTEM_SOUNDS',terminals:'GET_AVAILABLE_TERMINALS',editors:'GET_AVAILABLE_EDITORS'};
+        if (!preview && !Object.hasOwn(types,kind)) return json(res,400,{error:'Invalid catalog.'});
+        const body = preview ? await readBody(req) : {};
+        if (preview && (typeof body.soundId !== 'string' || !Number.isInteger(body.volumeStep) || body.volumeStep < 1 || body.volumeStep > 10)) return json(res,400,{error:'Invalid sound preview.'});
+        const result = await backendRequest(backend,preview ? 'PLAY_SYSTEM_SOUND' : types[kind],preview ? {soundId:body.soundId,volumeStep:body.volumeStep} : {});
+        if (result.status === 'error') throw new Error(result.error || 'Could not read catalog.');
+        return json(res,200,result);
+      } catch(error) {return json(res,502,{error:error.message});}
+    }
+    if (path === API_PATH.CHAT_SETTINGS) {
+      if (!['GET', 'PATCH'].includes(req.method)) return json(res, 405, {error:'Method not allowed'});
+      if (req.method === 'PATCH' && req.headers['x-swttch-csrf'] !== session.csrf) return json(res, 403, {error:'Invalid request token'});
+      if (phase !== 'ready') return json(res, 503, {error:message});
+      try {return json(res, 200, req.method === 'GET' ? await chatSettings.read() : await chatSettings.save(await readBody(req)));}
+      catch(error) {return json(res, error.status || 502, {error:error.message});}
+    }
     if (path === API_PATH.SETTINGS) {
       if (phase !== 'ready') await start();
       if (phase !== 'ready') return json(res, 503, { error: message });
@@ -443,8 +480,10 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
       try {
         if (path === API_PATH.ACCOUNT_VIEWS || path === API_PATH.SETTINGS_VIEWS) {
           const body = await readBody(req);
-          const targetPath = path === API_PATH.SETTINGS_VIEWS ? PATH.SETTINGS_GENERAL : body.path;
-          if (![PATH.ACCOUNT_LOGIN, PATH.ACCOUNT_SETTINGS, ...(path === API_PATH.SETTINGS_VIEWS ? [PATH.SETTINGS_GENERAL] : [])].includes(targetPath)) return json(res, 400, { error: '계정 화면 경로를 확인해 주세요.' });
+          const settingViews = {privacy:'/settings/privacy',browser:'/settings/browser',tunnel:'/settings/tunnel',account:'/settings/account'};
+          if (path === API_PATH.SETTINGS_VIEWS && body.section !== undefined && !Object.hasOwn(settingViews,body.section)) return json(res,400,{error:'Invalid settings page.'});
+          const targetPath = path === API_PATH.SETTINGS_VIEWS ? settingViews[body.section] || PATH.SETTINGS_GENERAL : body.path;
+          if (![PATH.ACCOUNT_LOGIN, PATH.ACCOUNT_SETTINGS, ...(path === API_PATH.SETTINGS_VIEWS ? [PATH.SETTINGS_GENERAL,...Object.values(settingViews)] : [])].includes(targetPath)) return json(res, 400, { error: '계정 화면 경로를 확인해 주세요.' });
           const paired = await fetch(`http://127.0.0.1:${backend.port}/internal/local-pair`, { headers: { 'x-ccg-token': backend.token }, signal: AbortSignal.timeout(5000) });
           if (!paired.ok) throw new Error('계정 화면 인증을 준비하지 못했습니다.');
           const { code } = await paired.json();

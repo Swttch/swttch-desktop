@@ -1,4 +1,5 @@
-import { useSettingsCopy } from '../../../i18n';
-import { SettingsRow, SettingsSelect } from '../../../SettingsControls';
-
-export function OpenFilesWithSettingItem() { const copy = useSettingsCopy(); return <SettingsRow pending title={copy.openFilesWith} description={copy.openFilesWithDescription}><SettingsSelect label={copy.openFilesWith} value={copy.systemDefault} options={[]} disabled onChange={() => {}} /></SettingsRow>; }
+import {useChatSetting} from '../../ChatSetting/store';
+import {ChatSettingControl} from '../../ChatSetting/ChatSettingControl';
+import {OpenFilesWithCustomPathSettingItem} from '../../ChatSetting/RuntimeSection/OpenFilesWithCustomPathSettingItem';
+import {OpenFilesWithCustomArgumentsSettingItem} from '../../ChatSetting/RuntimeSection/OpenFilesWithCustomArgumentsSettingItem';
+export function OpenFilesWithSettingItem(){const field=useChatSetting('openFilesWith');return <><ChatSettingControl field={field}/><OpenFilesWithCustomPathSettingItem/><OpenFilesWithCustomArgumentsSettingItem/></>;}

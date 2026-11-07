@@ -102,3 +102,9 @@ Place each setting in the topic assigned to its exact key. Nested keys without t
 Every implemented item must include an explanation from the official key reference, including nested permission items. Preserve the actual JSON path and link to the exact documented key anchor. Record the source and verification date in the provider documentation; review the mapping when updating the provider's supported settings.
 
 Provider topic navigation belongs inside the provider content surface, not the outer settings sidebar. Keep the provider title and scope/project controls shared above the internal menu and selected topic. Reuse each existing `Section` and its closed `SettingItem` components as the selected view; do not render every topic at once. Keep topic selection in the URL for direct links and history, while retaining scope/project view state across topic changes.
+
+## Shared chat preferences
+
+Appearance and Notifications have independent Desktop pages. `ChatSetting` groups the remaining chat preferences by task. Each `SettingItem` owns its field subscription and passes its resulting field only to the shared input primitive; pages and sections only compose items. TanStack Query owns this server state. Refresh only the page-level observer, while item observers share its cache and mutations update it from the original backend response.
+
+These preferences remain owned by CCG and use its existing global settings protocol. They are not new Desktop-owned counterparts and must not be copied into the device-settings database or its import-once migration. Existing project overrides remain effective in chats. Native Claude Code keys stay exclusively in `ClaudeCodeSetting`, including the scoped `enableArtifact` control under Tools. See [the parity inventory](../../../docs/settings-parity.md) for all keys, host-specific exclusions and specialized management views.

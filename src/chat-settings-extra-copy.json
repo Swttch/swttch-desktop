@@ -1,0 +1,134 @@
+{
+  "en": {
+    "audit.zoom.label": "Chat interface scale",
+    "audit.zoom.description": "Scale chat text, icons and spacing together.",
+    "audit.includeNested.label": "Include nested sessions",
+    "audit.includeNested.description": "Include conversations from subdirectories in chat session lists.",
+    "audit.editorPath.label": "Custom editor executable",
+    "audit.editorPath.description": "Used when the file-opening program is Custom.",
+    "audit.editorArguments.label": "Custom editor arguments",
+    "audit.editorArguments.description": "Use %TARGET_PATH% for the selected file path.",
+    "audit.paidPending": "This preference is currently read-only in Desktop. Your existing value is retained."
+  },
+  "ko": {
+    "audit.zoom.label": "채팅 화면 배율",
+    "audit.zoom.description": "채팅의 글자·아이콘·여백을 함께 확대하거나 축소합니다.",
+    "audit.includeNested.label": "하위 폴더 대화 포함",
+    "audit.includeNested.description": "채팅 세션 목록에 하위 폴더의 대화도 표시합니다.",
+    "audit.editorPath.label": "사용자 지정 편집기 실행 파일",
+    "audit.editorPath.description": "파일 열기 프로그램에서 사용자 지정을 선택했을 때 사용합니다.",
+    "audit.editorArguments.label": "사용자 지정 편집기 인수",
+    "audit.editorArguments.description": "선택한 파일 경로에는 %TARGET_PATH%를 사용하세요.",
+    "audit.paidPending": "이 설정은 현재 데스크탑에서 변경할 수 없습니다. 기존 값은 유지됩니다."
+  },
+  "ar": {
+    "audit.zoom.label": "مقياس واجهة المحادثة",
+    "audit.zoom.description": "غيّر حجم نص المحادثة والأيقونات والمسافات معًا.",
+    "audit.includeNested.label": "تضمين المحادثات المتداخلة",
+    "audit.includeNested.description": "أدرج محادثات المجلدات الفرعية في قوائم المحادثات.",
+    "audit.editorPath.label": "الملف التنفيذي للمحرر المخصص",
+    "audit.editorPath.description": "يُستخدم عند اختيار برنامج مخصص لفتح الملفات.",
+    "audit.editorArguments.label": "وسيطات المحرر المخصص",
+    "audit.editorArguments.description": "استخدم %TARGET_PATH% لمسار الملف المحدد.",
+    "audit.paidPending": "هذا الإعداد للقراءة فقط حاليًا في تطبيق سطح المكتب. يتم الاحتفاظ بالقيمة الحالية."
+  },
+  "de": {
+    "audit.zoom.label": "Skalierung der Chatoberfläche",
+    "audit.zoom.description": "Chattext, Symbole und Abstände gemeinsam skalieren.",
+    "audit.includeNested.label": "Untergeordnete Sitzungen einbeziehen",
+    "audit.includeNested.description": "Gespräche aus Unterordnern in Sitzungslisten anzeigen.",
+    "audit.editorPath.label": "Programmdatei des eigenen Editors",
+    "audit.editorPath.description": "Wird beim Öffnen von Dateien mit einem eigenen Programm verwendet.",
+    "audit.editorArguments.label": "Argumente des eigenen Editors",
+    "audit.editorArguments.description": "%TARGET_PATH% steht für den Pfad der ausgewählten Datei.",
+    "audit.paidPending": "Diese Einstellung ist in Desktop derzeit schreibgeschützt. Der bestehende Wert bleibt erhalten."
+  },
+  "es": {
+    "audit.zoom.label": "Escala de la interfaz del chat",
+    "audit.zoom.description": "Escala el texto, los iconos y el espaciado del chat juntos.",
+    "audit.includeNested.label": "Incluir sesiones de subcarpetas",
+    "audit.includeNested.description": "Incluye conversaciones de subcarpetas en la lista de sesiones.",
+    "audit.editorPath.label": "Ejecutable del editor personalizado",
+    "audit.editorPath.description": "Se usa al elegir un programa personalizado para abrir archivos.",
+    "audit.editorArguments.label": "Argumentos del editor personalizado",
+    "audit.editorArguments.description": "Usa %TARGET_PATH% para la ruta del archivo seleccionado.",
+    "audit.paidPending": "Esta opción es de solo lectura en Desktop por ahora. Se conserva el valor actual."
+  },
+  "fa": {
+    "audit.zoom.label": "مقیاس رابط گفتگو",
+    "audit.zoom.description": "اندازه متن، نمادها و فاصله‌های گفتگو را با هم تغییر دهید.",
+    "audit.includeNested.label": "شامل گفتگوهای زیرپوشه‌ها",
+    "audit.includeNested.description": "گفتگوهای زیرپوشه‌ها را در فهرست گفتگوها نمایش دهید.",
+    "audit.editorPath.label": "فایل اجرایی ویرایشگر سفارشی",
+    "audit.editorPath.description": "هنگام انتخاب برنامه سفارشی برای باز کردن فایل‌ها استفاده می‌شود.",
+    "audit.editorArguments.label": "آرگومان‌های ویرایشگر سفارشی",
+    "audit.editorArguments.description": "برای مسیر فایل انتخاب‌شده از %TARGET_PATH% استفاده کنید.",
+    "audit.paidPending": "این تنظیم در برنامه دسکتاپ فعلاً فقط خواندنی است. مقدار فعلی حفظ می‌شود."
+  },
+  "fr": {
+    "audit.zoom.label": "Échelle de l’interface du chat",
+    "audit.zoom.description": "Redimensionne ensemble le texte, les icônes et les espacements du chat.",
+    "audit.includeNested.label": "Inclure les sessions des sous-dossiers",
+    "audit.includeNested.description": "Affiche les conversations des sous-dossiers dans les listes de sessions.",
+    "audit.editorPath.label": "Exécutable de l’éditeur personnalisé",
+    "audit.editorPath.description": "Utilisé lorsqu’un programme personnalisé est choisi pour ouvrir les fichiers.",
+    "audit.editorArguments.label": "Arguments de l’éditeur personnalisé",
+    "audit.editorArguments.description": "Utilisez %TARGET_PATH% pour le chemin du fichier sélectionné.",
+    "audit.paidPending": "Ce réglage est actuellement en lecture seule dans Desktop. La valeur existante est conservée."
+  },
+  "ja": {
+    "audit.zoom.label": "チャット画面の倍率",
+    "audit.zoom.description": "チャットの文字・アイコン・余白をまとめて拡大・縮小します。",
+    "audit.includeNested.label": "サブフォルダーの会話を含める",
+    "audit.includeNested.description": "セッション一覧にサブフォルダーの会話も表示します。",
+    "audit.editorPath.label": "カスタムエディターの実行ファイル",
+    "audit.editorPath.description": "ファイルを開くプログラムでカスタムを選ぶと使用します。",
+    "audit.editorArguments.label": "カスタムエディターの引数",
+    "audit.editorArguments.description": "選択したファイルのパスには %TARGET_PATH% を使用します。",
+    "audit.paidPending": "現在、デスクトップではこの設定を変更できません。既存の値は保持されます。"
+  },
+  "pt": {
+    "audit.zoom.label": "Escala da interface do chat",
+    "audit.zoom.description": "Dimensiona o texto, os ícones e o espaçamento do chat em conjunto.",
+    "audit.includeNested.label": "Incluir sessões de subpastas",
+    "audit.includeNested.description": "Inclui conversas de subpastas nas listas de sessões.",
+    "audit.editorPath.label": "Executável do editor personalizado",
+    "audit.editorPath.description": "Usado ao escolher um programa personalizado para abrir arquivos.",
+    "audit.editorArguments.label": "Argumentos do editor personalizado",
+    "audit.editorArguments.description": "Use %TARGET_PATH% para o caminho do arquivo selecionado.",
+    "audit.paidPending": "Esta preferência está apenas para leitura no Desktop por enquanto. O valor atual é mantido."
+  },
+  "ru": {
+    "audit.zoom.label": "Масштаб интерфейса чата",
+    "audit.zoom.description": "Изменяет размер текста, значков и отступов чата вместе.",
+    "audit.includeNested.label": "Включать сеансы из подпапок",
+    "audit.includeNested.description": "Показывает разговоры из подпапок в списках сеансов.",
+    "audit.editorPath.label": "Исполняемый файл своего редактора",
+    "audit.editorPath.description": "Используется при выборе своей программы для открытия файлов.",
+    "audit.editorArguments.label": "Аргументы своего редактора",
+    "audit.editorArguments.description": "Используйте %TARGET_PATH% для пути к выбранному файлу.",
+    "audit.paidPending": "Сейчас этот параметр в Desktop доступен только для чтения. Текущее значение сохраняется."
+  },
+  "zh": {
+    "audit.zoom.label": "聊天界面缩放",
+    "audit.zoom.description": "同时缩放聊天文字、图标和间距。",
+    "audit.includeNested.label": "包含子文件夹会话",
+    "audit.includeNested.description": "在会话列表中显示子文件夹中的对话。",
+    "audit.editorPath.label": "自定义编辑器可执行文件",
+    "audit.editorPath.description": "选择自定义文件打开程序时使用。",
+    "audit.editorArguments.label": "自定义编辑器参数",
+    "audit.editorArguments.description": "使用 %TARGET_PATH% 表示所选文件路径。",
+    "audit.paidPending": "此设置目前在桌面端为只读。现有值会保留。"
+  },
+  "zh-TW": {
+    "audit.zoom.label": "聊天介面縮放",
+    "audit.zoom.description": "同時縮放聊天文字、圖示和間距。",
+    "audit.includeNested.label": "包含子資料夾對話",
+    "audit.includeNested.description": "在對話清單中顯示子資料夾的對話。",
+    "audit.editorPath.label": "自訂編輯器執行檔",
+    "audit.editorPath.description": "選擇自訂開啟檔案程式時使用。",
+    "audit.editorArguments.label": "自訂編輯器參數",
+    "audit.editorArguments.description": "使用 %TARGET_PATH% 表示所選檔案路徑。",
+    "audit.paidPending": "此設定目前在桌面版為唯讀。現有值會保留。"
+  }
+}

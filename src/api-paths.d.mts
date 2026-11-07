@@ -1,4 +1,8 @@
 export const API_PATH: {
+  readonly CHAT_SESSION_PREPARATIONS: '/desktop-api/chat-settings/session-import-preparations';
+  readonly CHAT_SETTINGS: '/desktop-api/chat-settings';
+  readonly CHAT_SOUND_PREVIEWS: '/desktop-api/chat-settings/sound-previews';
+  readonly CHAT_CATALOG: '/desktop-api/chat-settings/catalog';
   readonly MEMBER_ENTITLEMENT_AUTHORITY: '/desktop-api/internal/member-entitlement';
   readonly MEMBER_ACCOUNTS: '/desktop-api/member-accounts';
   readonly MEMBER_ACTIVE_ACCOUNT: '/desktop-api/member-accounts/active';

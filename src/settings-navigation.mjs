@@ -4,7 +4,7 @@ export function getSettingsItems(copy) {
 const pending = (label, icon, group = copy.personal) => ({ label, icon, group, disabled: true, description: '' });
 return Object.freeze([
   { path: PATH.SETTINGS_GENERAL, label: copy.general, group: copy.personal, icon: 'settings', description: `${copy.clockDisplay} ${copy.dateTime} ${copy.clockTimeZone} ${copy.workspace}` },
-  pending(copy.notifications, 'bell'), pending(copy.importData, 'download'), pending(copy.profile, 'user'), pending(copy.appearance, 'sun'),
+  {path:PATH.SETTINGS_NOTIFICATIONS,label:copy.notifications,group:copy.personal,icon:'bell',description:copy.notifications}, pending(copy.importData, 'download'), pending(copy.profile, 'user'), {path:PATH.SETTINGS_APPEARANCE,label:copy.appearance,group:copy.personal,icon:'sun',description:copy.appearance},
   { path: PATH.ACCOUNT_SETTINGS, label: copy.account, group: copy.personal, icon: 'account', description: `${copy.profile} ${copy.scordiMember}` },
   pending(copy.archivedChats, 'archive'), pending(copy.parentalControls, 'account'), pending(copy.trustedContact, 'account'), pending(copy.voiceStyle, 'voice'), pending(copy.storage, 'folder'), pending(copy.configuration, 'config'), pending(copy.personalization, 'gauge'), pending(copy.miniPets, 'pet'),
   { path: PATH.SETTINGS_SHORTCUTS, label: copy.shortcuts, group: copy.personal, icon: 'keyboard', description: `${copy.shortcuts} ${copy.help}` },

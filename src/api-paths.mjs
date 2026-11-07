@@ -1,4 +1,8 @@
 export const API_PATH = Object.freeze({
+  CHAT_SESSION_PREPARATIONS: '/desktop-api/chat-settings/session-import-preparations',
+  CHAT_SETTINGS: '/desktop-api/chat-settings',
+  CHAT_SOUND_PREVIEWS: '/desktop-api/chat-settings/sound-previews',
+  CHAT_CATALOG: '/desktop-api/chat-settings/catalog',
   MEMBER_ENTITLEMENT_AUTHORITY: '/desktop-api/internal/member-entitlement',
   MEMBER_ACCOUNTS: '/desktop-api/member-accounts', MEMBER_ACTIVE_ACCOUNT: '/desktop-api/member-accounts/active', MEMBER_EMAIL_AUTH: '/desktop-api/member-accounts/email-auth', MEMBER_AUTH_CONFIG: '/desktop-api/member-accounts/auth-config', MEMBER_AUTH_REQUESTS: '/desktop-api/member-accounts/auth-requests', MEMBER_AUTH_POLLS: '/desktop-api/member-accounts/auth-polls',
   CLAUDE_AUTO_UPDATE: '/desktop-api/providers/claude-code/auto-update', CLAUDE_CONFIG_DIRECTORY: '/desktop-api/providers/claude-code/config-directory', CLAUDE_NONESSENTIAL_TRAFFIC: '/desktop-api/providers/claude-code/nonessential-traffic', CLAUDE_MODELS: '/desktop-api/providers/claude-code/models', CLAUDE_SETTINGS: '/desktop-api/providers/claude-code/settings', SETTINGS: '/desktop-api/settings', TERMINALS: '/desktop-api/terminals', TERMINAL: '/desktop-api/terminals/:terminalId', TERMINAL_INPUT: '/desktop-api/terminals/:terminalId/input', TERMINAL_EVENTS: '/desktop-api/terminals/:terminalId/events', SETTINGS_VIEWS: '/desktop-api/settings-views',
