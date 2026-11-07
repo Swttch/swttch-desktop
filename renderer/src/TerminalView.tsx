@@ -8,6 +8,7 @@ import { API_PATH } from '../../src/api-paths.mjs';
 import { replacePathParams } from './routes';
 import type { WorkspaceView } from '../../src/workspace-layout.mjs';
 import '@xterm/xterm/css/xterm.css';
+import {bindTerminalTheme} from './terminal-theme';
 
 export function TerminalView({ tab, onFocus, onTitle }: { tab: WorkspaceView; onFocus: (interaction: boolean) => void; onTitle: (title: string) => void }) { useShellTranslation();
   const root = useRef<HTMLDivElement>(null);
@@ -19,7 +20,8 @@ export function TerminalView({ tab, onFocus, onTitle }: { tab: WorkspaceView; on
   useEffect(() => {
     const element = root.current, id = tab.terminalId;
     if (!element || !id) return;
-    const terminal = new Terminal({ fontSize: 12, fontFamily: 'Menlo, Monaco, Consolas, monospace', cursorBlink: true, screenReaderMode: true, scrollback: 5000, theme: { background: '#1a1a1a', foreground: '#ededed', cursor: '#ededed', selectionBackground: '#365578' } });
+    const terminal = new Terminal({ fontSize: 12, fontFamily: 'Menlo, Monaco, Consolas, monospace', cursorBlink: true, screenReaderMode: true, scrollback: 5000 });
+    const stopTheme = bindTerminalTheme(terminal);
     const fit = new FitAddon(); terminal.loadAddon(fit); terminal.open(element);
     element.querySelector('textarea')?.setAttribute('aria-label', t("Terminal input"));
     const data = terminal.onData(value => { for (let start = 0; start < value.length; start += 2048) mutations.current.input.mutate(value.slice(start, start + 2048)); });
@@ -39,7 +41,7 @@ export function TerminalView({ tab, onFocus, onTitle }: { tab: WorkspaceView; on
     events.onerror = () => setStatus(t("Reconnecting terminal…"));
     terminal.focus();
     return () => {
-      events.close(); observer.disconnect(); cancelAnimationFrame(frame); data.dispose(); title.dispose(); dimensions.dispose(); element.removeEventListener('terminal-refresh', measure); terminal.dispose();
+      events.close(); observer.disconnect(); stopTheme(); cancelAnimationFrame(frame); data.dispose(); title.dispose(); dimensions.dispose(); element.removeEventListener('terminal-refresh', measure); terminal.dispose();
       void desktopApi.closeTerminal(id).catch(() => {});
     };
   }, [tab.id, tab.terminalId]);

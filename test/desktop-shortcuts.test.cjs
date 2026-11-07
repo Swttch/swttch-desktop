@@ -107,3 +107,24 @@ test('browser substitutes conflicting Chrome commands without intercepting the o
   assert.equal(matchShortcut(key('KeyD', { altKey: true }), false, true), null);
   assert.equal(matchShortcut(key('KeyE', { altKey: true }), false, true), null);
 });
+
+test('configured chat shortcuts reach the chat instead of splitting the Desktop panel', () => {
+  const { isChatShortcut } = require('../src/desktop-shortcuts.mjs');
+  let settings = {};
+  const target = new EventTarget(); let splits = 0, dictation = 0;
+  const stop = bindScopedShortcuts(target, true, () => splits++, true, event => isChatShortcut(event, settings));
+  target.addEventListener('keydown', () => dictation++);
+  function press(code, modifiers) { const event = new Event('keydown', { cancelable: true }); Object.assign(event, key(code, modifiers)); target.dispatchEvent(event); return event; }
+  assert.equal(press('KeyD', { altKey: true }).defaultPrevented, false);
+  assert.equal(splits, 0); assert.equal(dictation, 1);
+  settings = { voice: { shortcut: 'Alt+Shift+D' } };
+  press('KeyD', { altKey: true, shiftKey: true });
+  assert.equal(splits, 0); assert.equal(dictation, 2);
+  press('KeyD', { altKey: true }); assert.equal(splits, 1);
+  settings = { composerSendShortcut: 'custom', composerSendShortcutCustom: 'Meta+D' };
+  assert.equal(isChatShortcut(key('KeyD', { metaKey: true }), settings), true);
+  settings = { composerNewlineShortcut: 'custom', composerNewlineShortcutCustom: 'Meta+Shift+D' };
+  assert.equal(isChatShortcut(key('KeyD', { metaKey: true, shiftKey: true }), settings), true);
+  assert.equal(isChatShortcut(key('KeyD', { metaKey: true, shiftKey: true, isComposing: true }), settings), false);
+  stop();
+});

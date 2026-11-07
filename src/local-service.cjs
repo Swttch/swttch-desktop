@@ -23,16 +23,23 @@ const { createProviderUsage } = require('./provider-usage.cjs');
 const { createSettingsPropagation } = require('./settings-propagation.mjs');
 const { createAccountUsage } = require('./account-usage.cjs');
 const { createMemberAuth } = require('./member-auth.cjs');
+const {createTunnelControls} = require('./tunnel-controls.cjs');
+const {createDiagnostics} = require('./diagnostics.cjs');
 
 function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(homedir(), '.swttch'), backend: suppliedBackend, memberAuth: suppliedMemberAuth, allowedOrigins = [], folderDialog: suppliedFolderDialog, sourceReader, renameSession = renameSessionWithCli, subscribe = subscribeBackend, providerUsage: suppliedProviderUsage, accountUsage: suppliedAccountUsage, terminalManager: suppliedTerminals } = {}) {
   const accountUsage = suppliedAccountUsage || createAccountUsage({ activeUsage: { read: options => providerUsage.read(options), invalidate: () => providerUsage.invalidate() } });
   const providerUsage = suppliedProviderUsage || createProviderUsage({ resolveUsage: (client, profile) => accountUsage.fetchLiveUsage(client, profile) });
   mkdirSync(home, { recursive: true, mode: 0o700 });
+  const diagnostics = createDiagnostics(line => appendFileSync(join(home, 'desktop-diagnostics.jsonl'), line, {mode: 0o600}));
   const store = openStore(home);
   const memberAuth = suppliedMemberAuth || createMemberAuth({ home, accounts: store.memberAccounts });
   const propagateSettings = createSettingsPropagation({ read: () => store.settings.read().values, request: (type, payload) => backendRequest(backend, type, payload) });
   const workspaceRecord = createWorkspaceRecord(home);
-  const sourceSync = createSessionSourceSync({ repository: store.sessionRepository, projects: store.projects, reader: sourceReader });
+  const sourceSync = createSessionSourceSync({ repository: store.sessionRepository, projects: store.projects, reader: sourceReader, readSettings: async workingDir => {
+    const result = await backendRequest(backend, 'GET_SETTINGS', {workingDir});
+    if (result.status !== 'ok') throw new Error(result.error || 'Could not read session title settings.');
+    return result.settings;
+  } });
   store.sessionRepository.syncActivity({ open: [], activity: {} });
   const folderDialog = suppliedFolderDialog || createFolderDialog();
   const terminals = suppliedTerminals || createTerminalManager();
@@ -139,7 +146,20 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
   });
   if (!suppliedBackend && !process.env.SWTTCH_RUNTIME_DIR) backend.webview = join(pluginRoot, 'webview/dist');
 
-  const chatSettings = createChatSettings((type, payload) => backendRequest(backend, type, payload));
+  const tunnelControls = createTunnelControls((type,payload) => backendRequest(backend,type,payload), () => backend.port);
+  let lastTitlePreference;
+  let titleRefresh = Promise.resolve();
+  const chatSettings = createChatSettings((type, payload) => backendRequest(backend, type, payload), {onRead: settings => {
+    diagnostics.configure(settings);
+    const preference = settings.sessionTitleFromLastPrompt !== false;
+    if (preference === lastTitlePreference) return;
+    lastTitlePreference = preference;
+    // Refresh derived metadata after an upgrade or an external preference change.
+    // Lists themselves remain DB-only; the settings response does not wait on files.
+    titleRefresh = sourceSync.syncAllSessionSources().then(() => {
+      if (!stopping) { sessionsRevision++; broadcast(); }
+    });
+  }});
 
   const state = session => ({
     settings: store.settings.read(),
@@ -176,6 +196,7 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
         }
         phase = 'ready'; message = '프로젝트를 선택해 시작하세요.';
         if (!suppliedBackend || subscribe !== subscribeBackend) unsubscribeBackend = subscribe(backend, (type, payload) => {
+          if (type === 'tunnel') { tunnelControls.event(payload.type,payload.payload); return; }
           if (type === 'accounts') { providerUsage.invalidate(); accountUsage.invalidate(); accountsRevision++; broadcast(); return; }
           if (type === 'connection') {
             phase = payload.connected ? 'ready' : 'error';
@@ -285,11 +306,39 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
         return json(res,200,result);
       } catch(error) {return json(res,502,{error:error.message});}
     }
+    if ([API_PATH.TUNNEL, API_PATH.TUNNEL_PAIRINGS, API_PATH.TUNNEL_SLEEP_GUARD, API_PATH.TUNNEL_INSTALLATION].includes(path)) {
+      const methods = path === API_PATH.TUNNEL ? ['GET','PUT'] : path === API_PATH.TUNNEL_SLEEP_GUARD ? ['PUT'] : ['POST'];
+      if (!methods.includes(req.method)) return json(res,405,{error:'Method not allowed'});
+      if (req.method !== 'GET' && req.headers['x-swttch-csrf'] !== session.csrf) return json(res,403,{error:'Invalid request token'});
+      if (phase !== 'ready') return json(res,503,{error:message});
+      try {
+        if (req.method === 'GET') return json(res,200,await tunnelControls.read());
+        if (path === API_PATH.TUNNEL_PAIRINGS) {
+          const result = await tunnelControls.pair();
+          if (session.project && result.pairUrl) {
+            const url = new URL(result.pairUrl); url.searchParams.set('workingDir',session.project);
+            return json(res,200,{...result,pairUrl:url.href});
+          }
+          return json(res,200,result);
+        }
+        if (path === API_PATH.TUNNEL_INSTALLATION) return json(res,200,await tunnelControls.install());
+        const body = await readBody(req);
+        if (typeof body.enabled !== 'boolean') return json(res,400,{error:'enabled must be a boolean'});
+        return json(res,200,await (path === API_PATH.TUNNEL_SLEEP_GUARD ? tunnelControls.sleep(body.enabled) : tunnelControls.update(body.enabled)));
+      } catch (error) {return json(res,502,{error:error.message});}
+    }
     if (path === API_PATH.CHAT_SETTINGS) {
       if (!['GET', 'PATCH'].includes(req.method)) return json(res, 405, {error:'Method not allowed'});
       if (req.method === 'PATCH' && req.headers['x-swttch-csrf'] !== session.csrf) return json(res, 403, {error:'Invalid request token'});
       if (phase !== 'ready') return json(res, 503, {error:message});
-      try {return json(res, 200, req.method === 'GET' ? await chatSettings.read() : await chatSettings.save(await readBody(req)));}
+      try {
+        if (req.method === 'GET') return json(res, 200, await chatSettings.read());
+        const body = await readBody(req), result = await chatSettings.save(body);
+        if (body.key === 'sessionTitleFromLastPrompt') {
+          await titleRefresh;
+        }
+        return json(res, 200, result);
+      }
       catch(error) {return json(res, error.status || 502, {error:error.message});}
     }
     if (path === API_PATH.SETTINGS) {
@@ -813,7 +862,7 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
   }
   function middleware(req, res, next) {
     const path = req.url.split('?')[0];
-    if (path.startsWith('/desktop-api/')) { void api(req, res).catch(() => json(res, 500, { error: 'Local service failure' })); return; }
+    if (path.startsWith('/desktop-api/')) { diagnostics.request(req, res); void api(req, res).catch(() => json(res, 500, { error: 'Local service failure' })); return; }
     if (isShellSettingsRequest(req.url) || path === PATH.HOME || (path === PATH.PROJECTS || path.startsWith(PATH.PROJECTS + '/')) || path === '/index.html' || ['/src/', '/@', '/node_modules/', '/desktop-assets/'].some(prefix => path.startsWith(prefix))) return next();
     void proxy(req, res).catch(() => { if (!res.headersSent) json(res, 503, { error: 'Member status unavailable' }); else res.destroy(); });
   }

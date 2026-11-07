@@ -71,6 +71,10 @@ async function setup(t, allowedOrigins = [], registerProject = true, sourceConfi
       else if (message.type === 'SAVE_CLAUDE_SETTINGS') result = settingsFailures.has(message.payload.key) ? { status: 'error', error: 'Fixture provider failure' } : { status: 'ok' };
       else if (message.type === 'UPDATE_SESSIONS_ENTRYPOINT') result={status:'ok',updated:['fixture'],running:[],changedMeanwhile:[],failed:[]};
       else if (['LIST_SYSTEM_SOUNDS','GET_AVAILABLE_TERMINALS','GET_AVAILABLE_EDITORS','PLAY_SYSTEM_SOUND'].includes(message.type)) result={status:'ok',futureField:{preserved:true}};
+      else if (message.type === 'GET_TUNNEL_STATUS') result={status:'ok',tunnel:{enabled:false,url:null},sleepGuard:{enabled:false}};
+      else if (message.type === 'GET_TUNNEL_PREREQS') result={status:'ok',cloudflaredAvailable:true};
+      else if (['TUNNEL_START','TUNNEL_STOP','SLEEP_GUARD_ENABLE','SLEEP_GUARD_DISABLE','INSTALL_CLOUDFLARED'].includes(message.type)) result={status:'ok'};
+      else if (message.type === 'ISSUE_TUNNEL_PAIRING') result={status:'ok',pairUrl:'https://fixture.example/?pair=short-lived'};
       else if (message.type === 'GET_SETTINGS') result.settings = { includeNestedSessions: nestedSettings.get(message.payload.workingDir) ?? true };
       else if (message.type === 'SAVE_SETTINGS' && settingsFailures.has(message.payload.key)) result = { status: 'error', error: 'Fixture settings failure' };
       else if (message.type === 'SAVE_SETTINGS') nestedSettings.set(message.payload.workingDir, message.payload.value);
@@ -945,4 +949,32 @@ test('specialized management views remain allowlisted and native artifact edits 
  assert.equal((await fetch(base+'/desktop-api/providers/claude-code/settings?scope=global',{method:'PATCH',headers,body:'{"key":"enableArtifact","value":false}'})).status,200);
  assert.deepEqual(backendRequests.filter(r=>r.type==='SAVE_CLAUDE_SETTINGS').at(-1).payload,{key:'enableArtifact',value:false,scope:'global'});
  assert.equal(backendRequests.some(r=>r.type==='SAVE_SETTINGS'&&r.payload.key==='enableArtifact'),false);
+});
+
+test('the first shared settings read refreshes stale Desktop title metadata from the original source',async t=>{
+ const fs=require('node:fs/promises'),{pathToFileURL}=require('node:url'),{openStore}=require('../src/store.cjs');
+ const {base,home,client}=await setup(t,[],true,async home=>{
+  const source=join(home,'source');await fs.mkdir(source);
+  await fs.writeFile(join(source,'session-0.jsonl'),[{type:'user',timestamp:'2026-11-07T00:00:00Z',message:{role:'user',content:'First'}},{type:'last-prompt',lastPrompt:'Newest'}].map(JSON.stringify).join('\n')+'\n');
+  const parser=await import(pathToFileURL(join(__dirname,'../dist/session-source.mjs')).href);
+  return {sourceReader:async()=>({...parser,getProjectSessionsPath:async()=>source})};
+ });
+ const store=openStore(home);store.sessionRepository.upsert('session-0',{data:{sourceInfo:{title:'Stale'}}});store.close();
+ const headers=await client();await fetch(base+'/desktop-api/chat-settings',{headers});
+ let title;for(let attempt=0;attempt<40;attempt++){const page=await(await fetch(base+'/desktop-api/projects/1/sessions?limit=all',{headers})).json();title=page.sessions.find(row=>row.sessionId==='session-0').title;if(title==='Newest')break;await new Promise(r=>setTimeout(r,20));}
+ assert.equal(title,'Newest');
+});
+
+test('tunnel REST controls require local membership and CSRF and never accept a client-selected port',async t=>{
+ const {base,client,backendRequests,backend}=await setup(t),headers=await client();
+ assert.equal((await fetch(base+'/desktop-api/tunnel')).status,401);
+ assert.equal((await fetch(base+'/desktop-api/tunnel',{method:'PUT',headers:{...headers,'x-swttch-csrf':'wrong'},body:'{"enabled":true}'})).status,403);
+ const response=await fetch(base+'/desktop-api/tunnel',{method:'PUT',headers,body:'{"enabled":true,"port":3030}'});
+ assert.equal(response.status,200);
+ assert.equal((await response.json()).operation,'connecting');
+ assert.deepEqual(backendRequests.find(x=>x.type==='TUNNEL_START').payload,{port:backend.port});
+ assert.equal((await fetch(base+'/desktop-api/tunnel/sleep-guard',{method:'PUT',headers,body:'{"enabled":false}'})).status,200);
+ const pair=await fetch(base+'/desktop-api/tunnel/pairings',{method:'POST',headers,body:'{}'});
+ assert.equal(pair.status,200);assert.match((await pair.json()).pairUrl,/pair=short-lived/);
+ assert.equal((await fetch(base+'/desktop-api/tunnel',{headers:{...headers,host:'remote.example',origin:'https://remote.example'}})).status,403);
 });

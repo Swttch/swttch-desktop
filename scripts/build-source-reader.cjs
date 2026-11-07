@@ -1,4 +1,4 @@
-const { resolve, join } = require('node:path');
+const { resolve, join, dirname } = require('node:path');
 const { readFile } = require('node:fs/promises');
 const root = resolve(__dirname, '..');
 const plugin = resolve(root, '../..');
@@ -10,6 +10,8 @@ esbuild.build({ stdin: { contents: `export { extractSessionInfo, scanTail, scanH
   plugins: [{ name: 'expose-source-head', setup(build) { build.onLoad({ filter: /extractSessionInfo\.ts$/ }, async ({ path }) => ({ contents: await readFile(path, 'utf8') + '\nexport { scanHead };', loader: 'ts' })); } }],
 }).catch(error => { console.error(error.message); process.exitCode = 1; });
 // Reuse the exact composer binding rules in Desktop forms and API validation.
-esbuild.build({stdin:{contents:`export { conflictingBinding } from ${JSON.stringify(join(plugin,'webview/src/utils/composerShortcut.ts'))}; export { resolveComposerShortcuts } from ${JSON.stringify(join(plugin,'backend/src/shared/composer-shortcut.ts'))}; export { formatShortcut, parseShortcut } from ${JSON.stringify(join(plugin,'webview/src/utils/shortcut.ts'))};`,resolveDir:root,loader:'ts'},bundle:true,platform:'neutral',format:'esm',outfile:join(root,'dist/chat-shortcuts.mjs'),alias:{'@/shared':join(plugin,'backend/src/shared/composer-shortcut.ts'),'@/config/environment':join(plugin,'webview/src/config/environment.ts')}}).catch(error=>{console.error(error.message);process.exitCode=1;});
+esbuild.build({stdin:{contents:`export { conflictingBinding } from ${JSON.stringify(join(plugin,'webview/src/utils/composerShortcut.ts'))}; export { resolveComposerShortcuts } from ${JSON.stringify(join(plugin,'backend/src/shared/composer-shortcut.ts'))}; export { formatShortcut, parseShortcut, matchesShortcut } from ${JSON.stringify(join(plugin,'webview/src/utils/shortcut.ts'))};`,resolveDir:root,loader:'ts'},bundle:true,platform:'neutral',format:'esm',outfile:join(root,'dist/chat-shortcuts.mjs'),alias:{'@/shared':join(plugin,'backend/src/shared/composer-shortcut.ts'),'@/config/environment':join(plugin,'webview/src/config/environment.ts')}}).catch(error=>{console.error(error.message);process.exitCode=1;});
 
 require('./build-chat-settings-copy.cjs');
+
+esbuild.build({stdin:{contents:'export {QRCodeSVG} from '+JSON.stringify(join(dirname(require.resolve('qrcode.react',{paths:[join(plugin,'webview')]})),'esm/index.js'))+';',resolveDir:root,loader:'js'},bundle:true,platform:'browser',format:'esm',external:['react','react/jsx-runtime'],outfile:join(root,'dist/tunnel-qr.mjs')}).catch(error=>{console.error(error.message);process.exitCode=1;});

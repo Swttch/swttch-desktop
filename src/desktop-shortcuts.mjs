@@ -1,3 +1,13 @@
+import {matchesShortcut,resolveComposerShortcuts} from './chat-shortcuts.mjs';
+
+export function isChatShortcut(event, settings = {}) {
+  if (event.isComposing) return false;
+  if (matchesShortcut(event, settings.voice?.shortcut ?? 'Alt+D')) return true;
+  const modes = resolveComposerShortcuts(settings);
+  return modes.send === 'custom' && matchesShortcut(event, settings.composerSendShortcutCustom)
+    || modes.newline === 'custom' && matchesShortcut(event, settings.composerNewlineShortcutCustom);
+}
+
 export function matchShortcut(event, mac, browser = false) {
   if (event.isComposing) return null;
   const special = event.code || ({ ',': 'Comma' }[event.key] || (event.key ? 'Key' + event.key.toUpperCase() : ''));
@@ -42,8 +52,9 @@ export function shortcutLabel(command, mac, browser = false) {
   const match = /^(tab|panel)-(left|right|up|down)$/.exec(command);
   return match ? (mac ? (match[1] === 'panel' ? extra : '') + alt + primary : primary + alt + (match[1] === 'panel' ? extra : '')) + ({ left: '←', right: '→', up: '↑', down: '↓' }[match[2]]) : '';
 }
-export function bindScopedShortcuts(target, mac, execute, browser = false) {
+export function bindScopedShortcuts(target, mac, execute, browser = false, reserved = () => false) {
   const receive = event => {
+    if (reserved(event)) return;
     const command = matchShortcut(event, mac, browser);
     if (!command) return;
     event.preventDefault(); event.stopPropagation(); event.stopImmediatePropagation();

@@ -1,1 +1,1 @@
-export {conflictingBinding,resolveComposerShortcuts,formatShortcut,parseShortcut} from '../dist/chat-shortcuts.mjs';
+export {conflictingBinding,resolveComposerShortcuts,formatShortcut,parseShortcut,matchesShortcut} from '../dist/chat-shortcuts.mjs';

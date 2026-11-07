@@ -12,6 +12,7 @@ import {RuntimeSection} from './RuntimeSection';
 import {AdvancedSection} from './AdvancedSection';
 import {AppearanceSection} from './AppearanceSection';
 import {NotificationsSection} from './NotificationsSection';
+import {TunnelSetting} from './TunnelSetting';
 import {AgentSetting} from '../AgentSetting';
 
 const topics=[['conversation','appearance.chat.sectionTitle'],['composer','general.composer.title'],['diff','diffView.sectionTitle'],['voice','general.voice.title'],['runtime','nav.cli'],['advanced','advanced.title'],['privacy','nav.privacy'],['browser','nav.browser'],['tunnel','nav.tunnel'],['account','nav.account']] as const;
@@ -26,7 +27,8 @@ export function ChatSetting({page='chat'}:{page?:'chat'|'appearance'|'notificati
   <nav className="provider-topic-nav" aria-label={copy.chatSettings}>{topics.map(([id,label])=><button type="button" key={id} aria-current={topic===id?'page':undefined} className={`provider-topic-link ${topic===id?'is-selected':''}`} onClick={()=>router.push(PATH.SETTINGS_AGENT+'?topic='+id)}>{t(label)}</button>)}</nav>
   <div className="provider-topic-content" role="region" aria-label={t(topics.find(([id])=>id===topic)![1])}>
    {topic==='conversation'&&<ConversationSection/>}{topic==='composer'&&<ComposerSection/>}{topic==='diff'&&<DiffSection/>}{topic==='voice'&&<VoiceSection/>}{topic==='runtime'&&<RuntimeSection/>}{topic==='advanced'&&<AdvancedSection/>}
-   {['privacy','browser','tunnel','account'].includes(topic)&&<div className="h-[65vh] min-h-96"><AgentSetting key={topic} section={topic}/></div>}
+   {topic==='tunnel'&&<TunnelSetting/>}
+   {['privacy','browser','account'].includes(topic)&&<div className="h-[65vh] min-h-96"><AgentSetting key={topic} section={topic}/></div>}
   </div>
  </div></>;
 }

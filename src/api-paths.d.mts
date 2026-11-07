@@ -1,4 +1,8 @@
 export const API_PATH: {
+ readonly TUNNEL:'/desktop-api/tunnel';
+ readonly TUNNEL_PAIRINGS:'/desktop-api/tunnel/pairings';
+ readonly TUNNEL_SLEEP_GUARD:'/desktop-api/tunnel/sleep-guard';
+ readonly TUNNEL_INSTALLATION:'/desktop-api/tunnel/installation';
   readonly CHAT_SESSION_PREPARATIONS: '/desktop-api/chat-settings/session-import-preparations';
   readonly CHAT_SETTINGS: '/desktop-api/chat-settings';
   readonly CHAT_SOUND_PREVIEWS: '/desktop-api/chat-settings/sound-previews';

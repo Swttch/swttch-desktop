@@ -60,7 +60,7 @@ Native keys are edited only in Claude Code settings, using the existing scope/pr
 
 ## Management surfaces and actions
 
-Privacy consent/announcements, browser/OS permissions, remote tunnels, and Claude account/pool management retain their existing specialized applications. Each is opened explicitly from its Chat settings topic through an allowlisted paired view, preserving the original confirmations and host-specific behavior. Membership billing remains outside this task.
+Privacy consent/announcements, browser/OS permissions and Claude account/pool management retain their existing specialized applications through allowlisted paired views. Remote tunnel controls now live in Desktop and delegate to the original tunnel, pairing, installation and sleep-guard APIs with the actual backend port. Membership billing remains outside this task.
 
 The new session-import preparation action delegates to `UPDATE_SESSIONS_ENTRYPOINT` after the user selects a registered project; it never runs automatically or rewrites transcripts in Desktop. Sound and application lists come from their existing backend catalogs. Sound preview delegates to `PLAY_SYSTEM_SOUND`. Backend validation, scoped persistence, change broadcasts and CLI/session logic remain in the original runtime.
 
@@ -83,3 +83,7 @@ The initial fixture had only isolated environment directories, which did not iso
 The initial settings audit verified theme persistence but missed the shell rendering boundary: the shell stylesheet forced dark colors. The shell now consumes the shared chat-settings query on every app route and applies light/dark/system to its root color scheme and semantic palette. Settings cards, inputs, dropdowns and account menus use that same palette. One app-level observer owns polling for external changes; settings pages share its cache. The original embedded chat keeps its own existing theme subscription. No separate theme preference or plugin source change was introduced.
 
 A test-first regression covers saved light/dark preferences, OS light/dark changes in system mode, explicit-mode precedence, missing-preference fallback and listener cleanup. Browser verification additionally covers the real control→API→persisted preference→root styles, chat rendering and system media emulation (cleared afterward). Electron was normally quit/relaunched with the saved light preference and existing chats restored. This closes the rendering gap; the prior 195-test result alone did not prove that behavior.
+
+### Actual effects audit (2026-11-08)
+
+The earlier 195-test verification above established persistence and navigation, not every runtime effect. The follow-up [settings effect verification](settings-effect-verification.md) records every GUI/native field, actual CLI and renderer evidence, six Desktop fixes, 206 passing tests, actual Desktop restart, and explicit remaining failures and unverified cases.

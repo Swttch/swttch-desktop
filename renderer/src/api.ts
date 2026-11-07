@@ -45,7 +45,13 @@ function providerSettingsPath(scope: ProviderScope, projectId: string) {
   return API_PATH.CLAUDE_SETTINGS + '?' + new URLSearchParams({ scope, ...(projectId ? { projectId } : {}) });
 }
 export type ProviderConfigDirectory = { effective: string; globalSetting: string | null; projectSetting: string | null; inherited: string | null };
+export type TunnelState = {status:string;tunnel:{enabled:boolean;url:string|null};sleepGuard:{enabled:boolean;externalChange?:string};prerequisites:{cloudflaredAvailable:boolean};operation:'connecting'|'installing'|null;event:{error?:string;errorCode?:string}|null};
 export const desktopApi = {
+  tunnel:()=>request<TunnelState>(API_PATH.TUNNEL,'GET'),
+  updateTunnel:(enabled:boolean)=>request<TunnelState>(API_PATH.TUNNEL,'PUT',{enabled}),
+  updateTunnelSleepGuard:(enabled:boolean)=>request<TunnelState>(API_PATH.TUNNEL_SLEEP_GUARD,'PUT',{enabled}),
+  installTunnel:()=>request<TunnelState>(API_PATH.TUNNEL_INSTALLATION,'POST',{}),
+  tunnelPairing:()=>request<{status:string;pairUrl:string}>(API_PATH.TUNNEL_PAIRINGS,'POST',{}),
   prepareChatSessions: (projectId:number) => request<{updated:string[];running:string[];changedMeanwhile:string[];failed:string[]}>(API_PATH.CHAT_SESSION_PREPARATIONS,'POST',{projectId}),
   chatSettings: () => request<{status:string;settings:Record<string,SettingValue>}>(API_PATH.CHAT_SETTINGS,'GET'),
   updateChatSettings: (key:string,value:SettingValue) => request<{status:string;settings:Record<string,SettingValue>}>(API_PATH.CHAT_SETTINGS,'PATCH',{key,value}),

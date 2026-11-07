@@ -2,11 +2,12 @@ import {conflictingBinding} from './chat-shortcuts.mjs';
 import {chatSettingsCatalog} from './chat-settings-catalog.mjs';
 
 // Transport and host-owned nested edits only; validation and persistence belong to CCG.
-export function createChatSettings(request) {
+export function createChatSettings(request, {onRead = () => {}} = {}) {
   let pending = Promise.resolve();
   const read = async () => {
     const result = await request('GET_SETTINGS', {scope:'global'});
     if (result?.status !== 'ok' || !result.settings) throw new Error(result?.error || 'Could not read chat settings.');
+    onRead(result.settings);
     return result;
   };
   const save = body => {

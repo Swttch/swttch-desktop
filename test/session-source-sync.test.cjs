@@ -81,3 +81,21 @@ test('v7 upgrade and favorite persistence retain existing session rows', async (
     assert.equal(store.sessionRepository.favorites().total, 0);
   } finally { store.close(); await rm(home, { recursive: true, force: true }); }
 });
+
+test('Desktop lists use the original last-prompt switch, generated-title precedence and aliases', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'swttch-title-effects-')), store = openStore(home);
+  try {
+    const project = store.createProject(home), uid = '12345678-1234-4234-8234-123456789abe', src = join(home, uid + '.jsonl');
+    const rows = [{type:'user',timestamp:'2026-11-07T00:00:00Z',sessionId:uid,message:{role:'user',content:'First'}},{type:'last-prompt',lastPrompt:'Newest',sessionId:uid},{type:'summary',summary:'Summary',leafUuid:'leaf'}];
+    await writeFile(src, rows.map(JSON.stringify).join('\n')+'\n');
+    store.sessionRepository.upsert(uid,{projectId:project.id,data:{}});
+    const parser = await import(pathToFileURL(join(__dirname,'../dist/session-source.mjs')).href);
+    let include=true, alias=null;
+    const sync=createSessionSourceSync({repository:store.sessionRepository,projects:store.projects,readSettings:async()=>({sessionTitleFromLastPrompt:include}),reader:async()=>({...parser,getProjectSessionsPath:async()=>home,readSessionTitleOverrides:async()=>alias?{[uid]:alias}:{}})});
+    assert.equal(displayTitle(await sync.syncSessionSource(uid)),'Newest');
+    include=false; assert.equal(displayTitle(await sync.syncSessionSource(uid)),'Summary');
+    rows.push({type:'ai-title',aiTitle:'Generated',sessionId:uid});await writeFile(src,rows.map(JSON.stringify).join('\n')+'\n');
+    assert.equal(displayTitle(await sync.syncSessionSource(uid)),'Generated');
+    alias='User alias'; assert.equal(displayTitle(await sync.syncSessionSource(uid)),'User alias');
+  } finally {store.close();await rm(home,{recursive:true,force:true});}
+});

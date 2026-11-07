@@ -20,6 +20,7 @@ async function fixture(t, count = 1) {
     loaded.require = name => {
       if (name === './i18n') return { t: key => key, useShellTranslation() {} };
       if (name === './session-view') return load(join(dirname(file), 'session-view.ts'));
+      if (name === './settings/ChatSetting/store') return { useChatSettings: () => ({ data: { settings: {} } }) };
       if (name === './shortcut-platform') return { macShortcuts: false, browserShortcuts: true };
       if (name.endsWith('/desktop-shortcuts.mjs')) return { bindScopedShortcuts: () => () => {} };
       return original(name);

@@ -16,7 +16,8 @@ import { WorkspaceFrame } from './WorkspaceFrame';
 import { activateTabAction, type DesktopTabAction } from './tab-action';
 import { Tooltip } from './Tooltip';
 import toast from 'react-hot-toast';
-import { bindScopedShortcuts, neighboringPanel, type DesktopCommand } from '../../src/desktop-shortcuts.mjs';
+import { bindScopedShortcuts, isChatShortcut, neighboringPanel, type DesktopCommand } from '../../src/desktop-shortcuts.mjs';
+import { useChatSettings } from './settings/ChatSetting/store';
 import { macShortcuts, browserShortcuts } from './shortcut-platform';
 
 const TerminalView = lazy(() => import('./TerminalView').then(module => ({ default: module.TerminalView })));
@@ -55,6 +56,9 @@ export const WorkspaceSurface = forwardRef<WorkspaceSurfaceHandle, SurfaceProps>
   return <DndProvider backend={HTML5Backend}><WorkspaceSurfaceContent {...props} restored={restore.data} ref={ref} /></DndProvider>;
 });
 const WorkspaceSurfaceContent = forwardRef<WorkspaceSurfaceHandle, SurfaceProps & { restored: WorkspaceRestoration | null }>(function WorkspaceSurfaceContent(props, ref) {
+  const chatSettings = useChatSettings();
+  const chatBindings = useRef(chatSettings.data?.settings);
+  chatBindings.current = chatSettings.data?.settings;
   const dragging = useDragLayer(monitor => monitor.isDragging());
   const [layout, setLayout] = useState<WorkspaceNode>(() => props.restored?.layout || ({ kind: 'panel', id: crypto.randomUUID(), tabs: [], activeTabId: null }));
   const [activePanel, setActivePanel] = useState(() => props.restored?.activePanel || panels(layout)[0].id);
@@ -252,7 +256,7 @@ const WorkspaceSurfaceContent = forwardRef<WorkspaceSurfaceHandle, SurfaceProps 
       else document.querySelector<HTMLTextAreaElement>(`[data-tab-view="${id}"] textarea`)?.focus();
     });
   }
-  useEffect(() => bindScopedShortcuts(window, macShortcuts, command => commands.current(command), browserShortcuts), []);
+  useEffect(() => bindScopedShortcuts(window, macShortcuts, command => commands.current(command), browserShortcuts, event => isChatShortcut(event, chatBindings.current)), []);
   useEffect(() => { if (props.browsing) hideAll(); }, [props.browsing]);
   function metadata(id: string, title: string, sessionId: string, url: string) {
     setLayout(value => {

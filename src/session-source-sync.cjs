@@ -3,9 +3,9 @@ const { stat } = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 
 const sourceReader = () => import(pathToFileURL(join(__dirname, '../dist/session-source.mjs')).href);
-const displayTitle = row => row.customTitle || row.alias || row.title || 'No title';
+const displayTitle = row => row.customTitle || row.alias || row.data?.sourceInfo?.title || row.title || 'No title';
 
-function createSessionSourceSync({ repository, projects, reader = sourceReader }) {
+function createSessionSourceSync({ repository, projects, reader = sourceReader, readSettings = async () => ({}) }) {
   const pending = new Map();
   async function sync(uid) {
     if (uid !== basename(uid) || !/^[a-zA-Z0-9-]+$/.test(uid)) throw new Error('세션 UID를 확인해 주세요.');
@@ -16,7 +16,8 @@ function createSessionSourceSync({ repository, projects, reader = sourceReader }
     const api = await reader();
     const src = join(await api.getProjectSessionsPath(project.path), uid + '.jsonl');
     const before = await stat(src);
-    const [info, head, tail, aliases] = await Promise.all([api.extractSessionInfo(src), api.scanHead(src), api.scanTail(src), api.readSessionTitleOverrides(dirname(src))]);
+    const [settings, aliases] = await Promise.all([readSettings(project.path), api.readSessionTitleOverrides(dirname(src))]);
+    const [info, head, tail] = await Promise.all([api.extractSessionInfo(src, {includeLastPrompt: settings.sessionTitleFromLastPrompt !== false, override: aliases[uid]}), api.scanHead(src), api.scanTail(src)]);
     const after = await stat(src);
     if (before.mtimeMs !== after.mtimeMs || before.size !== after.size) throw new Error('세션 소스가 읽는 중 변경되었습니다. 다시 소스 싱크해 주세요.');
     return repository.upsert(uid, { src, title: head.summary ?? tail.summary ?? head.title ?? null,

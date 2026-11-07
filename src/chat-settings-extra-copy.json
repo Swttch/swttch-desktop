@@ -8,7 +8,15 @@
     "audit.editorPath.description": "Used when the file-opening program is Custom.",
     "audit.editorArguments.label": "Custom editor arguments",
     "audit.editorArguments.description": "Use %TARGET_PATH% for the selected file path.",
-    "audit.paidPending": "This preference is currently read-only in Desktop. Your existing value is retained."
+    "audit.paidPending": "This preference is currently read-only in Desktop. Your existing value is retained.",
+    "advanced.debugging.debugMode.description": "Record Desktop request diagnostics. CLI logs are managed separately.",
+    "advanced.debugging.logLevel.description": "Minimum severity to record while Desktop diagnostics are enabled.",
+    "appearance.theme.fontSize.label": "Chat font size",
+    "appearance.theme.fontSize.description": "Base text size inside chat views.",
+    "audit.fastUnavailable": "Fast mode is unavailable in this Desktop chat runtime. The saved preference still applies to supported Claude Code environments.",
+    "audit.gitignoreUnavailable": "The Desktop built-in file picker currently hides ignored files even when this is off. The saved preference still applies in Claude Code.",
+    "general.generateSessionTitles.label": "Request session titles from CLI",
+    "general.generateSessionTitles.description": "Request a session title after the first prompt. Claude Code can also name sessions on its own."
   },
   "ko": {
     "audit.zoom.label": "채팅 화면 배율",
@@ -19,7 +27,15 @@
     "audit.editorPath.description": "파일 열기 프로그램에서 사용자 지정을 선택했을 때 사용합니다.",
     "audit.editorArguments.label": "사용자 지정 편집기 인수",
     "audit.editorArguments.description": "선택한 파일 경로에는 %TARGET_PATH%를 사용하세요.",
-    "audit.paidPending": "이 설정은 현재 데스크탑에서 변경할 수 없습니다. 기존 값은 유지됩니다."
+    "audit.paidPending": "이 설정은 현재 데스크탑에서 변경할 수 없습니다. 기존 값은 유지됩니다.",
+    "advanced.debugging.debugMode.description": "데스크탑 요청의 진단 기록을 남깁니다. CLI 로그는 별도로 관리됩니다.",
+    "advanced.debugging.logLevel.description": "데스크탑 진단 기록이 켜져 있을 때 남길 최소 로그 수준입니다.",
+    "appearance.theme.fontSize.label": "채팅 글꼴 크기",
+    "appearance.theme.fontSize.description": "채팅 화면 안에서 사용하는 기본 글자 크기입니다.",
+    "audit.fastUnavailable": "현재 데스크탑 채팅 실행 방식에서는 빠른 모드를 사용할 수 없습니다. 저장한 설정은 이를 지원하는 Claude Code 환경에 적용됩니다.",
+    "audit.gitignoreUnavailable": "현재 데스크탑의 기본 파일 선택기는 이 설정을 꺼도 무시된 파일을 숨깁니다. 저장한 설정은 Claude Code에 적용됩니다.",
+    "general.generateSessionTitles.label": "CLI에 세션 제목 생성 요청",
+    "general.generateSessionTitles.description": "첫 프롬프트 후 CLI에 세션 제목 생성을 요청합니다. Claude Code 자체의 자동 제목 생성은 별도로 동작할 수 있습니다."
   },
   "ar": {
     "audit.zoom.label": "مقياس واجهة المحادثة",
@@ -30,7 +46,15 @@
     "audit.editorPath.description": "يُستخدم عند اختيار برنامج مخصص لفتح الملفات.",
     "audit.editorArguments.label": "وسيطات المحرر المخصص",
     "audit.editorArguments.description": "استخدم %TARGET_PATH% لمسار الملف المحدد.",
-    "audit.paidPending": "هذا الإعداد للقراءة فقط حاليًا في تطبيق سطح المكتب. يتم الاحتفاظ بالقيمة الحالية."
+    "audit.paidPending": "هذا الإعداد للقراءة فقط حاليًا في تطبيق سطح المكتب. يتم الاحتفاظ بالقيمة الحالية.",
+    "advanced.debugging.debugMode.description": "تسجيل تشخيص طلبات سطح المكتب. تُدار سجلات CLI بشكل منفصل.",
+    "advanced.debugging.logLevel.description": "الحد الأدنى لمستوى السجل عند تفعيل تشخيص سطح المكتب.",
+    "appearance.theme.fontSize.label": "حجم خط المحادثة",
+    "appearance.theme.fontSize.description": "حجم النص الأساسي داخل المحادثات.",
+    "audit.fastUnavailable": "الوضع السريع غير متاح في محادثة سطح المكتب هذه. يظل الإعداد المحفوظ ساريًا في بيئات Claude Code المدعومة.",
+    "audit.gitignoreUnavailable": "يخفي منتقي الملفات المدمج في Desktop الملفات المتجاهلة حتى عند إيقاف هذا الخيار. يظل الإعداد المحفوظ ساريًا في Claude Code.",
+    "general.generateSessionTitles.label": "طلب عناوين الجلسات من CLI",
+    "general.generateSessionTitles.description": "اطلب عنوانًا بعد الرسالة الأولى. يمكن لـ Claude Code أيضًا تسمية الجلسات بنفسه."
   },
   "de": {
     "audit.zoom.label": "Skalierung der Chatoberfläche",
@@ -41,7 +65,15 @@
     "audit.editorPath.description": "Wird beim Öffnen von Dateien mit einem eigenen Programm verwendet.",
     "audit.editorArguments.label": "Argumente des eigenen Editors",
     "audit.editorArguments.description": "%TARGET_PATH% steht für den Pfad der ausgewählten Datei.",
-    "audit.paidPending": "Diese Einstellung ist in Desktop derzeit schreibgeschützt. Der bestehende Wert bleibt erhalten."
+    "audit.paidPending": "Diese Einstellung ist in Desktop derzeit schreibgeschützt. Der bestehende Wert bleibt erhalten.",
+    "advanced.debugging.debugMode.description": "Desktop-Anfragediagnosen aufzeichnen. CLI-Protokolle werden separat verwaltet.",
+    "advanced.debugging.logLevel.description": "Mindestschweregrad bei aktivierter Desktop-Diagnose.",
+    "appearance.theme.fontSize.label": "Chat-Schriftgröße",
+    "appearance.theme.fontSize.description": "Grundlegende Textgröße in Chatansichten.",
+    "audit.fastUnavailable": "Dieser Desktop-Chat unterstützt den Schnellmodus nicht. Die gespeicherte Einstellung gilt weiterhin in unterstützten Claude Code-Umgebungen.",
+    "audit.gitignoreUnavailable": "Die Dateiauswahl von Desktop blendet ignorierte Dateien derzeit auch bei deaktivierter Option aus. Die gespeicherte Einstellung gilt weiterhin in Claude Code.",
+    "general.generateSessionTitles.label": "Sitzungstitel vom CLI anfordern",
+    "general.generateSessionTitles.description": "Nach dem ersten Prompt einen Titel anfordern. Claude Code kann Sitzungen auch selbst benennen."
   },
   "es": {
     "audit.zoom.label": "Escala de la interfaz del chat",
@@ -52,7 +84,15 @@
     "audit.editorPath.description": "Se usa al elegir un programa personalizado para abrir archivos.",
     "audit.editorArguments.label": "Argumentos del editor personalizado",
     "audit.editorArguments.description": "Usa %TARGET_PATH% para la ruta del archivo seleccionado.",
-    "audit.paidPending": "Esta opción es de solo lectura en Desktop por ahora. Se conserva el valor actual."
+    "audit.paidPending": "Esta opción es de solo lectura en Desktop por ahora. Se conserva el valor actual.",
+    "advanced.debugging.debugMode.description": "Registrar diagnósticos de solicitudes de Desktop. Los registros de CLI se gestionan por separado.",
+    "advanced.debugging.logLevel.description": "Nivel mínimo que se registra con los diagnósticos de Desktop activados.",
+    "appearance.theme.fontSize.label": "Tamaño de letra del chat",
+    "appearance.theme.fontSize.description": "Tamaño base del texto dentro de los chats.",
+    "audit.fastUnavailable": "Este chat de Desktop no admite el modo rápido. La preferencia guardada se aplica a los entornos compatibles de Claude Code.",
+    "audit.gitignoreUnavailable": "El selector integrado de Desktop oculta los archivos ignorados aunque esta opción esté desactivada. La preferencia guardada sigue aplicándose en Claude Code.",
+    "general.generateSessionTitles.label": "Solicitar títulos al CLI",
+    "general.generateSessionTitles.description": "Solicita un título tras el primer mensaje. Claude Code también puede nombrar las sesiones por su cuenta."
   },
   "fa": {
     "audit.zoom.label": "مقیاس رابط گفتگو",
@@ -63,7 +103,15 @@
     "audit.editorPath.description": "هنگام انتخاب برنامه سفارشی برای باز کردن فایل‌ها استفاده می‌شود.",
     "audit.editorArguments.label": "آرگومان‌های ویرایشگر سفارشی",
     "audit.editorArguments.description": "برای مسیر فایل انتخاب‌شده از %TARGET_PATH% استفاده کنید.",
-    "audit.paidPending": "این تنظیم در برنامه دسکتاپ فعلاً فقط خواندنی است. مقدار فعلی حفظ می‌شود."
+    "audit.paidPending": "این تنظیم در برنامه دسکتاپ فعلاً فقط خواندنی است. مقدار فعلی حفظ می‌شود.",
+    "advanced.debugging.debugMode.description": "ثبت عیب‌یابی درخواست‌های دسکتاپ. گزارش‌های CLI جداگانه مدیریت می‌شوند.",
+    "advanced.debugging.logLevel.description": "حداقل سطح گزارش هنگام فعال بودن عیب‌یابی دسکتاپ.",
+    "appearance.theme.fontSize.label": "اندازه قلم گفتگو",
+    "appearance.theme.fontSize.description": "اندازه پایه متن در نمای گفتگو.",
+    "audit.fastUnavailable": "حالت سریع در این گفتگوی دسکتاپ در دسترس نیست. تنظیم ذخیره‌شده در محیط‌های پشتیبانی‌شده Claude Code اعمال می‌شود.",
+    "audit.gitignoreUnavailable": "انتخابگر فایل داخلی Desktop در حال حاضر حتی با خاموش بودن این گزینه، فایل‌های نادیده‌گرفته‌شده را پنهان می‌کند. تنظیم ذخیره‌شده در Claude Code اعمال می‌شود.",
+    "general.generateSessionTitles.label": "درخواست عنوان جلسه از CLI",
+    "general.generateSessionTitles.description": "پس از نخستین پیام عنوان بخواهید. Claude Code می‌تواند خودش نیز برای جلسه نام بگذارد."
   },
   "fr": {
     "audit.zoom.label": "Échelle de l’interface du chat",
@@ -74,7 +122,15 @@
     "audit.editorPath.description": "Utilisé lorsqu’un programme personnalisé est choisi pour ouvrir les fichiers.",
     "audit.editorArguments.label": "Arguments de l’éditeur personnalisé",
     "audit.editorArguments.description": "Utilisez %TARGET_PATH% pour le chemin du fichier sélectionné.",
-    "audit.paidPending": "Ce réglage est actuellement en lecture seule dans Desktop. La valeur existante est conservée."
+    "audit.paidPending": "Ce réglage est actuellement en lecture seule dans Desktop. La valeur existante est conservée.",
+    "advanced.debugging.debugMode.description": "Enregistrer les diagnostics des requêtes Desktop. Les journaux CLI sont gérés séparément.",
+    "advanced.debugging.logLevel.description": "Niveau minimal à enregistrer lorsque les diagnostics Desktop sont activés.",
+    "appearance.theme.fontSize.label": "Taille du texte des chats",
+    "appearance.theme.fontSize.description": "Taille de base du texte dans les chats.",
+    "audit.fastUnavailable": "Le mode rapide n’est pas disponible dans ce chat Desktop. Le réglage enregistré s’applique aux environnements Claude Code compatibles.",
+    "audit.gitignoreUnavailable": "Le sélecteur intégré de Desktop masque les fichiers ignorés même si cette option est désactivée. Le réglage enregistré reste applicable dans Claude Code.",
+    "general.generateSessionTitles.label": "Demander des titres au CLI",
+    "general.generateSessionTitles.description": "Demander un titre après le premier message. Claude Code peut aussi nommer les sessions de lui-même."
   },
   "ja": {
     "audit.zoom.label": "チャット画面の倍率",
@@ -85,7 +141,15 @@
     "audit.editorPath.description": "ファイルを開くプログラムでカスタムを選ぶと使用します。",
     "audit.editorArguments.label": "カスタムエディターの引数",
     "audit.editorArguments.description": "選択したファイルのパスには %TARGET_PATH% を使用します。",
-    "audit.paidPending": "現在、デスクトップではこの設定を変更できません。既存の値は保持されます。"
+    "audit.paidPending": "現在、デスクトップではこの設定を変更できません。既存の値は保持されます。",
+    "advanced.debugging.debugMode.description": "デスクトップのリクエスト診断を記録します。CLIログは別途管理されます。",
+    "advanced.debugging.logLevel.description": "デスクトップの診断が有効なときに記録する最小ログレベルです。",
+    "appearance.theme.fontSize.label": "チャットの文字サイズ",
+    "appearance.theme.fontSize.description": "チャット画面内の基本文字サイズです。",
+    "audit.fastUnavailable": "現在のデスクトップチャットでは高速モードを利用できません。保存した設定は対応するClaude Code環境に適用されます。",
+    "audit.gitignoreUnavailable": "現在、Desktop の標準ファイル選択は、この設定がオフでも無視されたファイルを非表示にします。保存した設定は Claude Code に適用されます。",
+    "general.generateSessionTitles.label": "CLI にセッション名の生成を依頼",
+    "general.generateSessionTitles.description": "最初のプロンプト後にセッション名を依頼します。Claude Code は独自に名前を付けることもあります。"
   },
   "pt": {
     "audit.zoom.label": "Escala da interface do chat",
@@ -96,7 +160,15 @@
     "audit.editorPath.description": "Usado ao escolher um programa personalizado para abrir arquivos.",
     "audit.editorArguments.label": "Argumentos do editor personalizado",
     "audit.editorArguments.description": "Use %TARGET_PATH% para o caminho do arquivo selecionado.",
-    "audit.paidPending": "Esta preferência está apenas para leitura no Desktop por enquanto. O valor atual é mantido."
+    "audit.paidPending": "Esta preferência está apenas para leitura no Desktop por enquanto. O valor atual é mantido.",
+    "advanced.debugging.debugMode.description": "Registrar diagnósticos das solicitações do Desktop. Os logs da CLI são gerenciados separadamente.",
+    "advanced.debugging.logLevel.description": "Nível mínimo registrado quando os diagnósticos do Desktop estão ativados.",
+    "appearance.theme.fontSize.label": "Tamanho da fonte do chat",
+    "appearance.theme.fontSize.description": "Tamanho base do texto nas conversas.",
+    "audit.fastUnavailable": "Este chat do Desktop não oferece o modo rápido. A preferência salva se aplica aos ambientes compatíveis do Claude Code.",
+    "audit.gitignoreUnavailable": "O seletor integrado do Desktop oculta arquivos ignorados mesmo com esta opção desativada. A preferência salva continua valendo no Claude Code.",
+    "general.generateSessionTitles.label": "Solicitar títulos ao CLI",
+    "general.generateSessionTitles.description": "Solicita um título após a primeira mensagem. O Claude Code também pode nomear sessões por conta própria."
   },
   "ru": {
     "audit.zoom.label": "Масштаб интерфейса чата",
@@ -107,7 +179,15 @@
     "audit.editorPath.description": "Используется при выборе своей программы для открытия файлов.",
     "audit.editorArguments.label": "Аргументы своего редактора",
     "audit.editorArguments.description": "Используйте %TARGET_PATH% для пути к выбранному файлу.",
-    "audit.paidPending": "Сейчас этот параметр в Desktop доступен только для чтения. Текущее значение сохраняется."
+    "audit.paidPending": "Сейчас этот параметр в Desktop доступен только для чтения. Текущее значение сохраняется.",
+    "advanced.debugging.debugMode.description": "Записывать диагностику запросов Desktop. Журналы CLI управляются отдельно.",
+    "advanced.debugging.logLevel.description": "Минимальный уровень записей при включенной диагностике Desktop.",
+    "appearance.theme.fontSize.label": "Размер шрифта чата",
+    "appearance.theme.fontSize.description": "Основной размер текста в окнах чата.",
+    "audit.fastUnavailable": "В этом чате Desktop быстрый режим недоступен. Сохранённая настройка действует в совместимых средах Claude Code.",
+    "audit.gitignoreUnavailable": "Встроенный выбор файлов Desktop пока скрывает игнорируемые файлы даже при выключенной настройке. Сохранённое значение применяется в Claude Code.",
+    "general.generateSessionTitles.label": "Запрашивать заголовки у CLI",
+    "general.generateSessionTitles.description": "Запрашивать заголовок после первого сообщения. Claude Code также может называть сеансы самостоятельно."
   },
   "zh": {
     "audit.zoom.label": "聊天界面缩放",
@@ -118,7 +198,15 @@
     "audit.editorPath.description": "选择自定义文件打开程序时使用。",
     "audit.editorArguments.label": "自定义编辑器参数",
     "audit.editorArguments.description": "使用 %TARGET_PATH% 表示所选文件路径。",
-    "audit.paidPending": "此设置目前在桌面端为只读。现有值会保留。"
+    "audit.paidPending": "此设置目前在桌面端为只读。现有值会保留。",
+    "advanced.debugging.debugMode.description": "记录桌面端请求诊断。CLI 日志单独管理。",
+    "advanced.debugging.logLevel.description": "启用桌面端诊断时记录的最低日志级别。",
+    "appearance.theme.fontSize.label": "聊天字号",
+    "appearance.theme.fontSize.description": "聊天视图中的基本文字大小。",
+    "audit.fastUnavailable": "当前桌面聊天运行环境不支持快速模式。保存的设置仍适用于支持此功能的 Claude Code 环境。",
+    "audit.gitignoreUnavailable": "目前，桌面内置文件选择器即使关闭此设置，也会隐藏被忽略的文件。保存的设置仍适用于 Claude Code。",
+    "general.generateSessionTitles.label": "请求 CLI 生成会话标题",
+    "general.generateSessionTitles.description": "在第一个提示后请求会话标题。Claude Code 也可以自行命名会话。"
   },
   "zh-TW": {
     "audit.zoom.label": "聊天介面縮放",
@@ -129,6 +217,14 @@
     "audit.editorPath.description": "選擇自訂開啟檔案程式時使用。",
     "audit.editorArguments.label": "自訂編輯器參數",
     "audit.editorArguments.description": "使用 %TARGET_PATH% 表示所選檔案路徑。",
-    "audit.paidPending": "此設定目前在桌面版為唯讀。現有值會保留。"
+    "audit.paidPending": "此設定目前在桌面版為唯讀。現有值會保留。",
+    "advanced.debugging.debugMode.description": "記錄桌面版請求診斷。CLI 日誌另行管理。",
+    "advanced.debugging.logLevel.description": "啟用桌面版診斷時記錄的最低日誌層級。",
+    "appearance.theme.fontSize.label": "聊天字型大小",
+    "appearance.theme.fontSize.description": "聊天畫面內的基本文字大小。",
+    "audit.fastUnavailable": "目前桌面聊天執行環境不支援快速模式。儲存的設定仍適用於支援此功能的 Claude Code 環境。",
+    "audit.gitignoreUnavailable": "目前，桌面內建檔案選擇器即使關閉此設定，也會隱藏被忽略的檔案。儲存的設定仍適用於 Claude Code。",
+    "general.generateSessionTitles.label": "請求 CLI 產生工作階段標題",
+    "general.generateSessionTitles.description": "在第一個提示後請求標題。Claude Code 也可以自行命名工作階段。"
   }
 }

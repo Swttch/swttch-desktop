@@ -2,10 +2,14 @@ import { t, useShellTranslation } from './i18n';
 import { useEffect, useRef, useState } from 'react';
 import type { WorkspaceView } from '../../src/workspace-layout.mjs';
 import { sessionFrameUrl } from './session-view';
-import { bindScopedShortcuts, type DesktopCommand } from '../../src/desktop-shortcuts.mjs';
+import { bindScopedShortcuts, isChatShortcut, type DesktopCommand } from '../../src/desktop-shortcuts.mjs';
+import { useChatSettings } from './settings/ChatSetting/store';
 import { macShortcuts, browserShortcuts } from './shortcut-platform';
 
 export function WorkspaceFrame({ tab, hidden, register, onMetadata, onFocus, onShortcut }: { tab: WorkspaceView; hidden: boolean; register: (id: string, frame: HTMLIFrameElement | null) => void; onMetadata: (id: string, title: string, sessionId: string, url: string) => void; onFocus: (interaction: boolean) => void; onShortcut: (id: string, command: DesktopCommand) => void }) { useShellTranslation();
+  const chatSettings = useChatSettings();
+  const settings = useRef(chatSettings.data?.settings);
+  settings.current = chatSettings.data?.settings;
   const [ready, setReady] = useState(false);
   const [slow, setSlow] = useState(false);
   const [error, setError] = useState('');
@@ -50,7 +54,7 @@ export function WorkspaceFrame({ tab, hidden, register, onMetadata, onFocus, onS
       // chat application's document root before treating the frame as loaded.
       if (!content.document.getElementById('root')) { setError(t("Could not connect to the chat view.")); return; }
       const head = content.document.head;
-      const removeKeys = bindScopedShortcuts(content, macShortcuts, command => callbacks.current.onShortcut(tab.id, command), browserShortcuts);
+      const removeKeys = bindScopedShortcuts(content, macShortcuts, command => callbacks.current.onShortcut(tab.id, command), browserShortcuts, event => isChatShortcut(event, settings.current));
       const focus = (event: Event) => callbacks.current.onFocus(event.type !== 'focus');
       const observer = new MutationObserver(sync);
       observer.observe(head, { childList: true, characterData: true, subtree: true });

@@ -10,7 +10,7 @@ const { FRONTEND_PORT, API_PORT } = ports;
 
 export default defineConfig(({ command }) => ({
   root: fileURLToPath(new URL('.', import.meta.url)),
-  base: './',
+  base: '/',
   define: { __SWTTCH_VERSION__: JSON.stringify(packageInfo.version) },
   plugins: [react(), tailwindcss(), ...(command === 'serve' ? [{
     name: 'local-development-csp',
