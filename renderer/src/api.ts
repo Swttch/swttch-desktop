@@ -55,7 +55,9 @@ export const desktopApi = {
   prepareChatSessions: (projectId:number) => request<{updated:string[];running:string[];changedMeanwhile:string[];failed:string[]}>(API_PATH.CHAT_SESSION_PREPARATIONS,'POST',{projectId}),
   chatSettings: () => request<{status:string;settings:Record<string,SettingValue>}>(API_PATH.CHAT_SETTINGS,'GET'),
   updateChatSettings: (key:string,value:SettingValue) => request<{status:string;settings:Record<string,SettingValue>}>(API_PATH.CHAT_SETTINGS,'PATCH',{key,value}),
-  chatCatalog: (kind:string) => request<{sounds?:{id:string;label:string}[];terminals?:{name:string;path:string}[];editors?:{id:string;name:string;path:string}[]}>(API_PATH.CHAT_CATALOG+'?kind='+kind,'GET'),
+  settingsPackage: (kind:'session-mcp'|'extend-kit',refresh=false)=>request<SettingsPackage>(API_PATH.SETTINGS_PACKAGES+'/'+kind+'?refresh='+refresh,'GET'),
+  updateSettingsPackage: (kind:'session-mcp'|'extend-kit',method:'POST'|'DELETE')=>request<SettingsPackage>(API_PATH.SETTINGS_PACKAGES+'/'+kind,method),
+  chatCatalog: (kind:string) => request<{voice?:string|null;language?:string|null;speed?:number|null;available?:boolean;reason?:string;detail?:string;sounds?:{id:string;label:string}[];terminals?:{name:string;path:string}[];editors?:{id:string;name:string;path:string}[]}>(API_PATH.CHAT_CATALOG+'?kind='+kind,'GET'),
   previewChatSound: (soundId:string,volumeStep:number) => request(API_PATH.CHAT_SOUND_PREVIEWS,'POST',{soundId,volumeStep}),
   memberEmailAuth: (body: { action: string; email: string; password?: string; name?: string; ticket?: string }) => request<Partial<MemberAccounts> & { verifyEmail?: boolean; verification?: { ticket: string; expiresAt: string; status?: string }; sent?: boolean; licenseLink?: { linked?: boolean } | null }>(API_PATH.MEMBER_EMAIL_AUTH, 'POST', body),
   memberAccounts: () => request<MemberAccounts>(API_PATH.MEMBER_ACCOUNTS, 'GET'),
@@ -159,3 +161,5 @@ export const desktopApi = {
 
 export type MemberAccounts = { activeAccountId: string | null; legacyInstallation: boolean; accounts: { id: string; email: string; name: string | null; avatarUrl: string | null; entitlement: { plan: string; benefits: { source: string; firstLinkedAt: string; endsAt: string | null; active: boolean; licenseActive: boolean; plan: string | null }[] } }[] };
 export type MemberLoginRequest = { id: string; userCode: string; url: string; expiresAt: number; interval: number };
+
+export type SettingsPackage={status:string;packageName:string;installed:string|null;latest:string|null;updatable:boolean;updating?:boolean};

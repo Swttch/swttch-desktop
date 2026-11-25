@@ -25,3 +25,10 @@ test('provider enum choices follow the CLI catalog and preserve a stored custom 
   assert.deepEqual(providerEffortOptions(models, 'sonnet', 'Auto'), [{ value: '', label: 'Auto' }, { value: 'low', label: 'low' }, { value: 'high', label: 'high' }]);
   assert.deepEqual(providerEffortOptions(models, 'missing', 'Auto'), [{ value: '', label: 'Auto' }]);
 });
+test('per-model effort updates preserve other models and independent caps, and reset only effort',async()=>{
+ const {modelEffortValue}=await import('../src/provider-settings.mjs');
+ const original={'claude-sonnet-5-5':{effortLevel:'low',maxEffortLevel:'high',future:true},custom:{effortLevel:'medium'}};
+ assert.deepEqual(modelEffortValue(original,'claude-sonnet-5-5','high'),{...original,'claude-sonnet-5-5':{effortLevel:'high',maxEffortLevel:'high',future:true}});
+ assert.deepEqual(modelEffortValue(original,'claude-sonnet-5-5',null),{...original,'claude-sonnet-5-5':{maxEffortLevel:'high',future:true}});
+ assert.throws(()=>modelEffortValue(original,'__proto__','high'),/Invalid/);
+});

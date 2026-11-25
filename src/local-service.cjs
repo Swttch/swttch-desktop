@@ -23,6 +23,7 @@ const { createProviderUsage } = require('./provider-usage.cjs');
 const { createSettingsPropagation } = require('./settings-propagation.mjs');
 const { createAccountUsage } = require('./account-usage.cjs');
 const { createMemberAuth } = require('./member-auth.cjs');
+const {createSettingsPackages}=require('./settings-packages.cjs');
 const {createTunnelControls} = require('./tunnel-controls.cjs');
 const {createDiagnostics} = require('./diagnostics.cjs');
 
@@ -146,6 +147,7 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
   });
   if (!suppliedBackend && !process.env.SWTTCH_RUNTIME_DIR) backend.webview = join(pluginRoot, 'webview/dist');
 
+  const settingsPackages=createSettingsPackages((type,payload,timeout)=>backendRequest(backend,type,payload,timeout));
   const tunnelControls = createTunnelControls((type,payload) => backendRequest(backend,type,payload), () => backend.port);
   let lastTitlePreference;
   let titleRefresh = Promise.resolve();
@@ -291,13 +293,20 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
         return json(res,200,result);
       } catch(error) {return json(res,502,{error:error.message});}
     }
+    if (path.startsWith(API_PATH.SETTINGS_PACKAGES+'/')) {
+      if (!['GET','POST','DELETE'].includes(req.method)) return json(res,405,{error:'Method not allowed'});
+      if (req.method!=='GET'&&req.headers['x-swttch-csrf']!==session.csrf) return json(res,403,{error:'Invalid request token'});
+      if (phase!=='ready')return json(res,503,{error:message});
+      try { return json(res,200,await settingsPackages.run(path.slice(API_PATH.SETTINGS_PACKAGES.length+1),req.method,new URL(req.url,'http://localhost').searchParams.get('refresh')==='true')); }
+      catch(error){return json(res,error.status||502,{error:error.message});}
+    }
     if (path === API_PATH.CHAT_CATALOG || path === API_PATH.CHAT_SOUND_PREVIEWS) {
       const preview = path === API_PATH.CHAT_SOUND_PREVIEWS;
       if (req.method !== (preview ? 'POST' : 'GET')) return json(res,405,{error:'Method not allowed'});
       if (preview && req.headers['x-swttch-csrf'] !== session.csrf) return json(res,403,{error:'Invalid request token'});
       try {
         const kind = new URL(req.url,'http://localhost').searchParams.get('kind');
-        const types = {sounds:'LIST_SYSTEM_SOUNDS',terminals:'GET_AVAILABLE_TERMINALS',editors:'GET_AVAILABLE_EDITORS'};
+        const types = {sounds:'LIST_SYSTEM_SOUNDS',terminals:'GET_AVAILABLE_TERMINALS',editors:'GET_AVAILABLE_EDITORS','read-aloud':'GET_READ_ALOUD_VOICE_SETTINGS','read-aloud-availability':'GET_READ_ALOUD_AVAILABILITY'};
         if (!preview && !Object.hasOwn(types,kind)) return json(res,400,{error:'Invalid catalog.'});
         const body = preview ? await readBody(req) : {};
         if (preview && (typeof body.soundId !== 'string' || !Number.isInteger(body.volumeStep) || body.volumeStep < 1 || body.volumeStep > 10)) return json(res,400,{error:'Invalid sound preview.'});

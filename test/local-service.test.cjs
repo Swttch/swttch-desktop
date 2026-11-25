@@ -70,7 +70,7 @@ async function setup(t, allowedOrigins = [], registerProject = true, sourceConfi
       else if (message.type === 'GET_CLAUDE_SETTINGS') result = { status: 'ok', settings: message.payload.scope === 'project' ? {} : { language: 'english', futureSetting: { preserved: true } }, overrides: [] };
       else if (message.type === 'SAVE_CLAUDE_SETTINGS') result = settingsFailures.has(message.payload.key) ? { status: 'error', error: 'Fixture provider failure' } : { status: 'ok' };
       else if (message.type === 'UPDATE_SESSIONS_ENTRYPOINT') result={status:'ok',updated:['fixture'],running:[],changedMeanwhile:[],failed:[]};
-      else if (['LIST_SYSTEM_SOUNDS','GET_AVAILABLE_TERMINALS','GET_AVAILABLE_EDITORS','PLAY_SYSTEM_SOUND'].includes(message.type)) result={status:'ok',futureField:{preserved:true}};
+      else if (['GET_SESSION_MCP_INFO','INSTALL_SESSION_MCP','UNINSTALL_SESSION_MCP','GET_EXTEND_KIT_INFO','INSTALL_CCB','UNINSTALL_CCB','GET_READ_ALOUD_VOICE_SETTINGS','GET_READ_ALOUD_AVAILABILITY','LIST_SYSTEM_SOUNDS','GET_AVAILABLE_TERMINALS','GET_AVAILABLE_EDITORS','PLAY_SYSTEM_SOUND'].includes(message.type)) result={status:'ok',futureField:{preserved:true}};
       else if (message.type === 'GET_TUNNEL_STATUS') result={status:'ok',tunnel:{enabled:false,url:null},sleepGuard:{enabled:false}};
       else if (message.type === 'GET_TUNNEL_PREREQS') result={status:'ok',cloudflaredAvailable:true};
       else if (['TUNNEL_START','TUNNEL_STOP','SLEEP_GUARD_ENABLE','SLEEP_GUARD_DISABLE','INSTALL_CLOUDFLARED'].includes(message.type)) result={status:'ok'};
@@ -977,4 +977,23 @@ test('tunnel REST controls require local membership and CSRF and never accept a 
  const pair=await fetch(base+'/desktop-api/tunnel/pairings',{method:'POST',headers,body:'{}'});
  assert.equal(pair.status,200);assert.match((await pair.json()).pairUrl,/pair=short-lived/);
  assert.equal((await fetch(base+'/desktop-api/tunnel',{headers:{...headers,host:'remote.example',origin:'https://remote.example'}})).status,403);
+});
+
+test('package and read-aloud REST adapters preserve original results and enforce local session/CSRF boundaries',async t=>{
+ const {base,client,backendRequests}=await setup(t);const headers=await client();
+ const path='/desktop-api/settings-packages/session-mcp';
+ assert.equal((await fetch(base+path)).status,401);
+ assert.equal((await fetch(base+path,{method:'POST',headers:{cookie:headers.cookie}})).status,403);
+ assert.equal((await fetch(base+path,{method:'POST',headers:{...headers,origin:'https://foreign.example'}})).status,403);
+ const info=await fetch(base+path+'?refresh=true',{headers});assert.equal(info.status,200);assert.deepEqual((await info.json()).futureField,{preserved:true});
+ assert.equal(backendRequests.at(-1).type,'GET_SESSION_MCP_INFO');assert.equal(backendRequests.at(-1).payload.refresh,true);
+ for(const [method,type] of [['POST','INSTALL_SESSION_MCP'],['DELETE','UNINSTALL_SESSION_MCP']]){
+  assert.equal((await fetch(base+path,{method,headers})).status,200);assert.equal(backendRequests.at(-1).type,type);
+ }
+ assert.equal((await fetch(base+'/desktop-api/settings-packages/arbitrary',{method:'POST',headers})).status,400);
+ assert.equal((await fetch(base+path,{method:'PATCH',headers})).status,405);
+ for(const [kind,type]of [['read-aloud','GET_READ_ALOUD_VOICE_SETTINGS'],['read-aloud-availability','GET_READ_ALOUD_AVAILABILITY']]){
+  assert.equal((await fetch(base+'/desktop-api/chat-settings/catalog?kind='+kind,{headers})).status,200);
+  assert.equal(backendRequests.at(-1).type,type);
+ }
 });

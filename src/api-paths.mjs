@@ -1,4 +1,5 @@
 export const API_PATH = Object.freeze({
+  SETTINGS_PACKAGES:'/desktop-api/settings-packages',
   TUNNEL:'/desktop-api/tunnel', TUNNEL_PAIRINGS:'/desktop-api/tunnel/pairings', TUNNEL_SLEEP_GUARD:'/desktop-api/tunnel/sleep-guard', TUNNEL_INSTALLATION:'/desktop-api/tunnel/installation',
   CHAT_SESSION_PREPARATIONS: '/desktop-api/chat-settings/session-import-preparations',
   CHAT_SETTINGS: '/desktop-api/chat-settings',

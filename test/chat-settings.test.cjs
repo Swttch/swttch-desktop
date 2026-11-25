@@ -77,3 +77,37 @@ test('member-paid defaults remain read-only until Desktop entitlement integratio
  for(const key of ['autoResumeOnLimit','allowAllCommandsByDefault'])await assert.rejects(service.save({key,value:true}),error=>error.status===409);
  assert.equal(requests,0,'a deferred entitlement must not silently fall back to plugin license writes');
 });
+
+test('current loading controls replace retired pagination and defaults follow the original runtime',async()=>{
+ const {chatSettingsCatalog:catalog}=await import('../src/chat-settings-catalog.mjs');
+ assert.equal(catalog.some(s=>s.key==='chatPagination'),false);
+ for(const [key,value] of Object.entries({fontSize:16,lineHeight:null,notificationBanner:null,composerFollowUpBehavior:null,chatWindowing:true,chatPageSize:50,chatLatestPages:5,chatHistoryPages:5,chatFontFamily:null,codeFontFamily:null,wheelScrollSpeed:1,transcriptViewMode:'normal'}))
+  assert.deepEqual(catalog.find(s=>s.key===key)?.default,value,key);
+});
+
+test('new nested preferences preserve voice and MCP siblings, including unknown future fields',async()=>{
+ const {createChatSettings}=await import('../src/chat-settings.mjs');
+ let stored={voice:{shortcut:'Alt+D',future:true},sessionMcp:{enabled:true,areas:['session'],future:true}};
+ const service=createChatSettings(async(type,payload)=>{
+  if(type==='GET_SETTINGS')return {status:'ok',settings:structuredClone(stored)};
+  stored[payload.key]=payload.value;return {status:'ok'};
+ });
+ await service.save({key:'voice.readAloudLanguage',value:'ko'});
+ await service.save({key:'voice.readAloudVoice',value:'ko-dajeong'});
+ await service.save({key:'voice.readAloudSpeed',value:1.2});
+ await service.save({key:'sessionMcp.areas',value:['session_mgmt','session','sidebar']});
+ assert.deepEqual(stored.voice,{shortcut:'Alt+D',future:true,readAloudLanguage:'ko',readAloudVoice:'ko-dajeong',readAloudSpeed:1.2});
+ assert.deepEqual(stored.sessionMcp,{enabled:true,areas:['session_mgmt','session','sidebar'],future:true});
+ for(const key of ['desktopSessionSync','sessionListDragDrop'])await assert.rejects(service.save({key,value:true}),error=>error.status===409);
+});
+
+test('source inventory catches nested additions, retired controls and changed defaults',async()=>{
+ const {inventory,audit}=require('../scripts/settings-inventory.cjs');
+ const {chatSettingsCatalog}=await import('../src/chat-settings-catalog.mjs');
+ const {chatSettingsCoverage}=await import('../src/chat-settings-coverage.mjs');
+ const data=inventory();assert.deepEqual(audit(data,chatSettingsCatalog,chatSettingsCoverage),{missing:[],nestedMissing:[],stale:[],defaults:[],nativeMissing:[],permissionMissing:[]});
+ const next={...data,nested:[...data.nested,'voice.futureControl'],defaults:{...data.defaults,brandNew:true,fontSize:17}};
+ const result=audit(next,[...chatSettingsCatalog,{key:'retiredControl'}],chatSettingsCoverage);
+ assert.deepEqual(result.missing,['brandNew']);assert.deepEqual(result.nestedMissing,['voice.futureControl']);
+ assert.deepEqual(result.stale,['retiredControl']);assert.deepEqual(result.defaults,[{key:'fontSize',desktop:16,plugin:17}]);
+});

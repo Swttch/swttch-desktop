@@ -1,5 +1,6 @@
 export const API_PATH: {
- readonly TUNNEL:'/desktop-api/tunnel';
+ readonly SETTINGS_PACKAGES: '/desktop-api/settings-packages';
+  readonly TUNNEL:'/desktop-api/tunnel';
  readonly TUNNEL_PAIRINGS:'/desktop-api/tunnel/pairings';
  readonly TUNNEL_SLEEP_GUARD:'/desktop-api/tunnel/sleep-guard';
  readonly TUNNEL_INSTALLATION:'/desktop-api/tunnel/installation';

@@ -13,3 +13,5 @@ export function fileSuggestionValue(value: SettingValue | undefined, command: st
 export function spinnerVerbsValue(value: SettingValue | undefined, mode: string, verbs: string[]): SettingValue;
 
 export function providerNestedField(data: ProviderSettingsRecord | undefined, scope: ProviderScope, parent: string, key: string, fallback: SettingValue): { value: SettingValue; inherited: boolean; shadowed: boolean };
+
+export function modelEffortValue(value:SettingValue|undefined,model:string,effort:SettingValue):SettingValue;

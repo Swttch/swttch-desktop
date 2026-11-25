@@ -1,4 +1,5 @@
 import {conflictingBinding} from './chat-shortcuts.mjs';
+import {readAloudLanguages} from './read-aloud-catalog.mjs';
 import {chatSettingsCatalog} from './chat-settings-catalog.mjs';
 
 // Transport and host-owned nested edits only; validation and persistence belong to CCG.
@@ -20,6 +21,14 @@ export function createChatSettings(request, {onRead = () => {}} = {}) {
       if (entry) {
         const original = (await read()).settings[key];
         value = {...(key === 'openFilesWithCustom' ? {path:'',arguments:'%TARGET_PATH%'} : {}), ...(original && typeof original === 'object' && !Array.isArray(original) ? original : {}), [entry]:key === 'openFilesWithCustom' ? value ?? '' : value};
+      }
+      if(spec.key==='voice.readAloudLanguage'){
+        const account=await request('GET_READ_ALOUD_VOICE_SETTINGS',{});
+        if(account.status!=='ok')throw new Error(account.error||'Could not read account voice settings.');
+        const lang=String(body.value||account.language||'en');
+        const voices=(readAloudLanguages.find(row=>row.code===lang)||readAloudLanguages.find(row=>row.code===lang.split('-')[0])||readAloudLanguages[0]).voices;
+        const currentVoice=value.readAloudVoice||account.voice||'buttery';
+        if(!voices.some(row=>row.id===currentVoice))value.readAloudVoice=voices.some(row=>row.id===account.voice)?null:voices[0].id;
       }
       if (key.startsWith('composer')) {
         const current = (await read()).settings;

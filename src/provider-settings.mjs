@@ -42,3 +42,7 @@ export function providerNestedField(data, scope, parent, key, fallback) {
   return { value: (inherited ? effective : own) ?? fallback, inherited,
     shadowed: scope === ProviderScope.Global && (data?.overrides || []).includes(parent) && JSON.stringify(effective) !== JSON.stringify(own) };
 }
+
+export function modelEffortValue(value,model,effort){
+ return updateProviderEntry(value,model,updateProviderEntry(settingObject(value)[model],'effortLevel',effort));
+}

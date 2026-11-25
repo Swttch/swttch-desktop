@@ -1,12 +1,5 @@
 export const chatSettingsCatalog = Object.freeze([
   {
-    "key": "chatPagination",
-    "section": "conversation",
-    "copy": "general.chatPagination",
-    "kind": "switch",
-    "default": true
-  },
-  {
     "key": "hideToolCalls",
     "section": "conversation",
     "copy": "appearance.hideToolCalls",
@@ -104,7 +97,7 @@ export const chatSettingsCatalog = Object.freeze([
     "section": "composer",
     "copy": "general.composer.send",
     "kind": "shortcut",
-    "default": ""
+    "default": null
   },
   {
     "key": "composerNewlineShortcut",
@@ -132,14 +125,14 @@ export const chatSettingsCatalog = Object.freeze([
     "section": "composer",
     "copy": "general.composer.newline",
     "kind": "shortcut",
-    "default": ""
+    "default": null
   },
   {
     "key": "composerFollowUpBehavior",
     "section": "composer",
     "copy": "general.composer.followUp",
     "kind": "select",
-    "default": "steer",
+    "default": null,
     "options": [
       [
         "steer",
@@ -177,7 +170,7 @@ export const chatSettingsCatalog = Object.freeze([
     "section": "appearance",
     "copy": "appearance.theme.fontSize",
     "kind": "number",
-    "default": 13,
+    "default": 16,
     "min": 8,
     "max": 32,
     "step": 1
@@ -197,10 +190,11 @@ export const chatSettingsCatalog = Object.freeze([
     "section": "appearance",
     "copy": "appearance.theme.lineSpacing",
     "kind": "number",
-    "default": 1.6,
+    "default": null,
     "min": 0.5,
     "max": 10,
-    "step": 0.1
+    "step": 0.1,
+    "nullable": true
   },
   {
     "key": "softWrap",
@@ -247,7 +241,7 @@ export const chatSettingsCatalog = Object.freeze([
     "section": "notifications",
     "copy": "general.notifications.banner",
     "kind": "switch",
-    "default": true
+    "default": null
   },
   {
     "key": "notificationSound",
@@ -356,5 +350,224 @@ export const chatSettingsCatalog = Object.freeze([
         "advanced.debugging.logLevel.error"
       ]
     ]
+  },
+  {
+    "key": "chatFontFamily",
+    "section": "appearance",
+    "copy": "appearance.theme.chatFont",
+    "kind": "text",
+    "default": null
+  },
+  {
+    "key": "codeFontFamily",
+    "section": "appearance",
+    "copy": "appearance.theme.codeFont",
+    "kind": "text",
+    "default": null
+  },
+  {
+    "key": "wheelScrollSpeed",
+    "section": "appearance",
+    "copy": "appearance.scrolling.wheelScrollSpeed",
+    "kind": "number",
+    "default": 1,
+    "min": 0.5,
+    "max": 5,
+    "step": 0.25
+  },
+  {
+    "key": "chatPageSize",
+    "section": "loading",
+    "copy": "general.chatLoading.pageSize",
+    "kind": "number",
+    "default": 50,
+    "min": 50,
+    "max": 1000,
+    "step": 1
+  },
+  {
+    "key": "chatLatestPages",
+    "section": "loading",
+    "copy": "general.chatLoading.latestPages",
+    "kind": "number",
+    "default": 5,
+    "min": 2,
+    "max": 20,
+    "step": 1
+  },
+  {
+    "key": "chatHistoryPages",
+    "section": "loading",
+    "copy": "general.chatLoading.historyPages",
+    "kind": "number",
+    "default": 5,
+    "min": 2,
+    "max": 20,
+    "step": 1
+  },
+  {
+    "key": "chatWindowing",
+    "section": "loading",
+    "copy": "general.chatLoading.windowing",
+    "kind": "switch",
+    "default": true
+  },
+  {
+    "key": "transcriptViewMode",
+    "section": "conversation",
+    "copy": "appearance.transcriptViewMode",
+    "kind": "select",
+    "default": "normal",
+    "options": [
+      [
+        "classic",
+        "appearance.transcriptViewMode.classic"
+      ],
+      [
+        "normal",
+        "appearance.transcriptViewMode.normal"
+      ],
+      [
+        "thinking",
+        "appearance.transcriptViewMode.thinking"
+      ],
+      [
+        "verbose",
+        "appearance.transcriptViewMode.verbose"
+      ]
+    ]
+  },
+  {
+    "key": "runViewPlacement",
+    "section": "conversation",
+    "copy": "audit.runViewPlacement",
+    "kind": "select",
+    "default": null,
+    "options": [
+      [
+        "",
+        "audit.default"
+      ],
+      [
+        "side",
+        "audit.runViewPlacement.side"
+      ],
+      [
+        "center",
+        "audit.runViewPlacement.center"
+      ],
+      [
+        "page",
+        "audit.runViewPlacement.page"
+      ],
+      [
+        "tab",
+        "audit.runViewPlacement.tab"
+      ]
+    ]
+  },
+  {
+    "key": "desktopSessionSync",
+    "section": "sessions",
+    "copy": "general.sessionManager.desktopSync",
+    "kind": "switch",
+    "default": false,
+    "deferredPaid": true
+  },
+  {
+    "key": "sessionListDragDrop",
+    "section": "sessions",
+    "copy": "general.sessionManager.dragDrop",
+    "kind": "switch",
+    "default": false,
+    "deferredPaid": true
+  },
+  {
+    "key": "sessionMcp.enabled",
+    "section": "sessions",
+    "copy": "audit.sessionMcpEnabled",
+    "kind": "switch",
+    "default": true
+  },
+  {
+    "key": "sessionMcp.areas",
+    "section": "sessions",
+    "copy": "audit.sessionMcpAreas",
+    "kind": "checklist",
+    "default": [
+      "session_mgmt",
+      "session"
+    ],
+    "options": [
+      [
+        "session_mgmt",
+        "audit.mcpArea.session_mgmt"
+      ],
+      [
+        "session",
+        "audit.mcpArea.session"
+      ],
+      [
+        "sidebar",
+        "audit.mcpArea.sidebar"
+      ],
+      [
+        "window",
+        "audit.mcpArea.window"
+      ],
+      [
+        "view",
+        "audit.mcpArea.view"
+      ],
+      [
+        "host",
+        "audit.mcpArea.host"
+      ],
+      [
+        "pr",
+        "audit.mcpArea.pr"
+      ],
+      [
+        "settings",
+        "audit.mcpArea.settings"
+      ],
+      [
+        "directory",
+        "audit.mcpArea.directory"
+      ],
+      [
+        "connectors",
+        "audit.mcpArea.connectors"
+      ],
+      [
+        "turn",
+        "audit.mcpArea.turn"
+      ]
+    ]
+  },
+  {
+    "key": "voice.readAloudLanguage",
+    "section": "readAloud",
+    "copy": "general.readAloud.language",
+    "kind": "read-language",
+    "default": null
+  },
+  {
+    "key": "voice.readAloudVoice",
+    "section": "readAloud",
+    "copy": "general.readAloud.voice",
+    "kind": "read-voice",
+    "default": null
+  },
+  {
+    "key": "voice.readAloudSpeed",
+    "section": "readAloud",
+    "copy": "general.readAloud.speed",
+    "kind": "number",
+    "default": null,
+    "min": 0.7,
+    "max": 1.5,
+    "step": 0.1,
+    "nullable": true
   }
 ]);

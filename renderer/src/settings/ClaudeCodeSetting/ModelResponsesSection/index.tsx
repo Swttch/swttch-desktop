@@ -1,3 +1,6 @@
+import {DisableWorkflowsSettingItem} from './DisableWorkflowsSettingItem';
+import {UltracodeSettingItem} from './UltracodeSettingItem';
+import {ModelEffortSettingItem} from './ModelEffortSettingItem';
 import { useSettingsCopy } from '../../../i18n';
 import { SettingsSection } from '../../../SettingsControls';
 import { ModelSettingItem } from './ModelSettingItem';
@@ -8,5 +11,5 @@ import { FastModeSettingItem } from './FastModeSettingItem';
 import { ThinkingSummariesSettingItem } from './ThinkingSummariesSettingItem';
 export function ModelResponsesSection() {
   const copy = useSettingsCopy();
-  return <SettingsSection title={copy.topicModelResponses}><ModelSettingItem /><EffortSettingItem /><ResponseLanguageSettingItem /><ThinkingSettingItem /><FastModeSettingItem /><ThinkingSummariesSettingItem /></SettingsSection>;
+  return <SettingsSection title={copy.topicModelResponses}><ModelSettingItem /><EffortSettingItem /><ResponseLanguageSettingItem /><ThinkingSettingItem /><FastModeSettingItem /><ThinkingSummariesSettingItem /><ModelEffortSettingItem/><UltracodeSettingItem/><DisableWorkflowsSettingItem/></SettingsSection>;
 }

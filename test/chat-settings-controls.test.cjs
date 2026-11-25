@@ -13,7 +13,7 @@ test('chat forms keep edits as drafts, surface save errors, record shortcuts and
  loaded.require=id=>{
   if(id==='./copy')return {useChatCopy:()=>key=>key};
   if(id==='./store')return {useChatSettings:()=>({data:{settings:{notificationSoundVolume:5}}})};
-  if(id.endsWith('/i18n'))return require('./i18n-fixture.cjs');
+  if(id.endsWith('/i18n'))return {...require('./i18n-fixture.cjs'),i18n:{language:'ko'}};
   if(id.endsWith('/api'))return {desktopApi:{chatCatalog:async kind=>kind==='sounds'?{sounds:[{id:'glass',label:'Glass'}]}:{editors:[{id:'vscode',name:'Visual Studio Code'}]},previewChatSound:async()=>{}}};
   if(id.endsWith('/SettingsControls'))return {
    SettingsRow:({title,children})=>React.createElement('div',null,React.createElement('h3',null,title),children),
@@ -37,4 +37,14 @@ test('chat forms keep edits as drafts, surface save errors, record shortcuts and
  await React.act(()=>{select.value='Visual Studio Code';select.dispatchEvent(new dom.window.Event('change',{bubbles:true}));});assert.equal(saves.at(-1),'Visual Studio Code');
  await render({key:'notificationSound',kind:'sound',value:null});await React.act(()=>new Promise(resolve=>setTimeout(resolve,10)));
  assert.ok([...document.querySelector('select').options].some(o=>o.textContent==='Glass'),'sound labels must use the original label field');
+ await render({key:'sessionMcp.areas',kind:'checklist',value:['session','future'],options:[['session','Session'],['sidebar','Sidebar']]});
+ const checks=[...document.querySelectorAll('input[type=checkbox]')];assert.equal(checks[0].checked,true);
+ await React.act(()=>checks[1].click());assert.deepEqual(saves.at(-1),['session','future','sidebar']);
+ await render({key:'lineHeight',kind:'number',value:1.6,nullable:true});
+ const number=document.querySelector('input');await React.act(()=>{Object.getOwnPropertyDescriptor(dom.window.HTMLInputElement.prototype,'value').set.call(number,'');number.dispatchEvent(new dom.window.Event('input',{bubbles:true}));});
+ assert.equal(number.required,false);await React.act(()=>document.querySelector('form').dispatchEvent(new dom.window.Event('submit',{bubbles:true,cancelable:true})));assert.equal(saves.at(-1),null);
+ await render({key:'voice.readAloudLanguage',kind:'read-language',value:'ko'});
+ await React.act(()=>new Promise(resolve=>setTimeout(resolve,10)));
+ assert.ok([...document.querySelector('select').options].some(o=>o.value==='ko'),'upstream reading languages are offered');
+
 });

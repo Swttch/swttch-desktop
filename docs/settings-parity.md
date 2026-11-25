@@ -87,3 +87,7 @@ A test-first regression covers saved light/dark preferences, OS light/dark chang
 ### Actual effects audit (2026-11-08)
 
 The earlier 195-test verification above established persistence and navigation, not every runtime effect. The follow-up [settings effect verification](settings-effect-verification.md) records every GUI/native field, actual CLI and renderer evidence, six Desktop fixes, 206 passing tests, actual Desktop restart, and explicit remaining failures and unverified cases.
+
+### Source refresh (2026-11-26)
+
+The [dated refresh](settings-parity-2026-11-26.md) supersedes the older inventory: 62 top-level GUI keys, 50 Desktop GUI controls (four paid preferences deferred), current native keys, retired pagination and new history/font/reading/session controls. Historical counts above retain their original dates. This refresh has no actual screen verification because the computer connection is unavailable.
