@@ -21,7 +21,9 @@ async function main() {
    execFileSync('sudo',['apt-get','install','-y',join(directory,metadata.filename)],{stdio:'inherit',timeout:180000});
    executable='/usr/bin/swttch-desktop';
   }
-  child=spawn(executable,[],{env:{...process.env,SWTTCH_DESKTOP_HOME:join(home,'data'),XDG_CONFIG_HOME:join(home,'plugin'),SWTTCH_PLUGIN_AUTO_UPDATE:'0',SWTTCH_BACKEND_PORT:'0'},stdio:['ignore','pipe','pipe'],detached:process.platform==='linux'});
+  const reservation=require('node:net').createServer().listen(0,'127.0.0.1');await once(reservation,'listening');
+  const backendPort=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
+  child=spawn(executable,[],{env:{...process.env,SWTTCH_DESKTOP_HOME:join(home,'data'),XDG_CONFIG_HOME:join(home,'plugin'),SWTTCH_PLUGIN_AUTO_UPDATE:'0',DISABLE_AUTOUPDATER:'1',CLAUDE_CONFIG_DIR:join(home,'claude'),SWTTCH_BACKEND_PORT:String(backendPort)},stdio:['ignore','pipe','pipe'],detached:process.platform==='linux'});
   let output='',error='';child.stderr.on('data',data=>{error+=data;});
   const base=await new Promise((resolveBase,reject)=>{
    const timer=setTimeout(()=>reject(new Error('Installed native startup timeout: '+error)),30000);
@@ -31,9 +33,16 @@ async function main() {
   const page=await fetch(base+'/');if(page.status!==200||!(await page.text()).includes('<html')) throw new Error('Installed app did not serve its renderer');
   const boot=await fetch(base+'/desktop-api/sessions',{method:'POST',headers:{'x-swttch-client':'desktop','content-type':'application/json'},body:'{}'});
   if(boot.status!==201) throw new Error('Installed app bootstrap failed: '+boot.status+' '+await boot.text());
+  let backendVersion;
+  const deadline=Date.now()+30000;
+  while(Date.now()<deadline){
+    try {const response=await fetch(`http://127.0.0.1:${backendPort}/version`,{signal:AbortSignal.timeout(1000)});const value=await response.json();if(response.ok&&typeof value.version==='string'){backendVersion=value.version;break;}} catch {}
+    await new Promise(resolve=>setTimeout(resolve,200));
+  }
+  if(!backendVersion) throw new Error('Installed bundled Node/plugin backend did not start: '+error);
   await new Promise(resolve=>setTimeout(resolve,3000));
   if(child.exitCode!==null) throw new Error('Installed native window exited during startup: '+error);
-  console.log('Installed native app stayed running and served its packaged renderer and bootstrap API');
+  console.log('Installed native app stayed running and served its packaged renderer, bootstrap API and bundled plugin backend '+backendVersion);
  } finally {
   if(child&&child.exitCode===null){const ended=once(child,'exit');if(process.platform==='win32') execFileSync(join(process.env.SystemRoot,'System32/taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{stdio:'ignore',windowsHide:true});else process.kill(-child.pid,'SIGKILL');await ended;}
   rmSync(home,{recursive:true,force:true,maxRetries:20,retryDelay:100});
