@@ -12,6 +12,7 @@ case "$COMMAND" in
   migration-check) pnpm --dir "$ROOT" run migration:check "$@" ;;
   host-format) pnpm --dir "$ROOT" run host:format "$@" ;;
   host-lint) pnpm --dir "$ROOT" run host:lint "$@" ;;
+  host-smoke) node "$ROOT/scripts/probe-rust-host.cjs" ;;
   host-build) pnpm --dir "$ROOT" run host:build "$@" ;;
   host-unit-test) pnpm --dir "$ROOT" run host:unit:test "$@" ;;
   host-test-focused) pnpm --dir "$ROOT" run host:test:focused "$@" ;;
