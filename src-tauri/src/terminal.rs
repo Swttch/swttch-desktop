@@ -26,7 +26,7 @@ struct Terminal {
     project_id: i64,
     path: String,
     title: String,
-    master: Mutex<Box<dyn MasterPty + Send>>,
+    master: Mutex<Option<Box<dyn MasterPty + Send>>>,
     writer: Mutex<Box<dyn Write + Send>>,
     killer: Mutex<Box<dyn ChildKiller + Send + Sync>>,
     data: Mutex<Data>,
@@ -127,7 +127,7 @@ impl Terminals {
                 .unwrap_or_default()
                 .to_string_lossy()
                 .into(),
-            master: Mutex::new(pair.master),
+            master: Mutex::new(Some(pair.master)),
             writer: Mutex::new(writer),
             killer: Mutex::new(killer),
             data: Mutex::new(Data {
@@ -185,6 +185,13 @@ impl Terminals {
         let exited = row.clone();
         std::thread::spawn(move || {
             let status = child.wait();
+            // ConPTY keeps its output pipe open until the pseudo-console is closed.
+            // Keep the reader draining concurrently while ClosePseudoConsole flushes.
+            #[cfg(windows)]
+            {
+                let master = exited.master.lock().unwrap().take();
+                drop(master);
+            }
             let _ = reader_thread.join();
             let code = status.map(|s| s.exit_code()).unwrap_or(1);
             {
@@ -225,12 +232,14 @@ impl Terminals {
         let terminal = self.owned(id, owner)?;
         let mut data = terminal.data.lock().unwrap();
         if !data.exited {
-            terminal.master.lock().unwrap().resize(PtySize {
-                cols,
-                rows,
-                pixel_width: 0,
-                pixel_height: 0,
-            })?;
+            if let Some(master) = terminal.master.lock().unwrap().as_ref() {
+                master.resize(PtySize {
+                    cols,
+                    rows,
+                    pixel_width: 0,
+                    pixel_height: 0,
+                })?;
+            }
         }
         data.cols = cols;
         data.rows = rows;

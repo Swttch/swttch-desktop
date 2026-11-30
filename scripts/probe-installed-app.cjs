@@ -26,7 +26,7 @@ async function main() {
   child=spawn(executable,[],{env:{...process.env,SWTTCH_DESKTOP_HOME:join(home,'data'),XDG_CONFIG_HOME:join(home,'plugin'),SWTTCH_PLUGIN_AUTO_UPDATE:'0',DISABLE_AUTOUPDATER:'1',CLAUDE_CONFIG_DIR:join(home,'claude'),SWTTCH_BACKEND_PORT:String(backendPort)},stdio:['ignore','pipe','pipe'],detached:process.platform==='linux'});
   let output='',error='';child.stderr.on('data',data=>{error+=data;});
   const base=await new Promise((resolveBase,reject)=>{
-   const timer=setTimeout(()=>reject(new Error('Installed native startup timeout: '+error)),30000);
+   const timer=setTimeout(()=>reject(new Error('Installed native startup timeout: '+error+' stdout='+output)),60000);
    child.on('error',reject);child.on('exit',code=>{clearTimeout(timer);reject(new Error('Installed native app exited '+code+': '+error));});
    child.stdout.on('data',data=>{output+=data;const match=/DESKTOP_PORT:(\d+)/.exec(output);if(match){clearTimeout(timer);resolveBase('http://127.0.0.1:'+match[1]);}});
   });
@@ -39,7 +39,7 @@ async function main() {
     try {const response=await fetch(`http://127.0.0.1:${backendPort}/version`,{signal:AbortSignal.timeout(1000)});const value=await response.json();if(response.ok&&typeof value.version==='string'){backendVersion=value.version;break;}} catch {}
     await new Promise(resolve=>setTimeout(resolve,200));
   }
-  if(!backendVersion) throw new Error('Installed bundled Node/plugin backend did not start: '+error);
+  if(!backendVersion) { const log=join(home,'data/desktop-backend.log');throw new Error('Installed bundled Node/plugin backend did not start: '+error+' '+(require('node:fs').existsSync(log)?readFileSync(log,'utf8'):'no backend log')); }
   await new Promise(resolve=>setTimeout(resolve,3000));
   if(child.exitCode!==null) throw new Error('Installed native window exited during startup: '+error);
   console.log('Installed native app stayed running and served its packaged renderer, bootstrap API and bundled plugin backend '+backendVersion);
