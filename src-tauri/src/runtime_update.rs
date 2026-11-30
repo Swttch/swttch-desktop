@@ -151,7 +151,7 @@ fn newest_cached(root: &Path, minimum: &Version) -> Option<(Version, PathBuf)> {
 }
 async fn fetch_update(root: &Path, current: &Version) -> Result<Option<(Version, PathBuf)>> {
     let client = reqwest::Client::builder()
-        .user_agent("Swttch-Desktop/0.1.0")
+        .user_agent(concat!("Swttch-Desktop/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(4))
         .timeout(Duration::from_secs(20))
         .build()?;
