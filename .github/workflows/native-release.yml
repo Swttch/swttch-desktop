@@ -67,8 +67,12 @@ jobs:
         run: bash ./scripts/build.sh runtime-build
       - name: Reference behavior tests
         run: bash ./scripts/build.sh test
+      - name: Build Rust contract host
+        timeout-minutes: 20
+        run: bash ./scripts/build.sh host-build
       - name: Shared Node and Rust contracts
-        run: bash ./scripts/build.sh host-test
+        timeout-minutes: 5
+        run: bash ./scripts/build.sh host-test-focused test/contracts/*.test.cjs
       - name: Rust unit tests
         run: bash ./scripts/build.sh host-unit-test
       - name: Production native bundle
