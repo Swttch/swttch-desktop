@@ -1,6 +1,6 @@
 # Tauri validation record
 
-Date: 2026-11-28. Reference: `e69dfb0`. Validation machine: macOS, Apple Silicon. These results describe local development builds; no signed release or cross-platform release is claimed.
+Initial validation: 2026-11-28, reference `e69dfb0`, on macOS Apple silicon. The initial sections record development builds; dated production-release evidence follows below.
 
 ## Runtime boundary
 
@@ -8,7 +8,7 @@ The desktop-specific HTTP service, SQLite repositories, member vault, source syn
 
 ## Automated evidence
 
-`test/contracts` runs black-box requests against both the unchanged Node reference and the compiled Rust host. Each fixture has a temporary database, an offline member/provider endpoint and an authenticated fake plugin backend. It covers valid writes and reads, original and future fields, restarts, schema upgrades, source-file changes, scopes, denial paths, streaming, real local PTYs and process ownership. Package and tunnel operations verify delegation; they do not install global packages or expose a public tunnel during tests.
+`test/contracts` runs black-box requests against both the retained Node reference and the compiled Rust host. Each fixture has a temporary database, an offline member/provider endpoint and an authenticated fake plugin backend. It covers valid writes and reads, original and future fields, restarts, schema upgrades, source-file changes, scopes, denial paths, streaming, real local PTYs and process ownership. Package and tunnel operations verify delegation; they do not install global packages or expose a public tunnel during tests.
 
 The `test/*.test.cjs` reference suites continue to verify shared renderer behavior and preserve the original implementation as a baseline. Those tests alone do not verify Rust. The message-count default expectation in one reference suite was explicitly refreshed for current upstream settings; other reference scenarios were retained. The ledger associates backend suites with corresponding Rust contracts and shared renderer suites with their unchanged implementation plus host/UI checks. It is a coverage index, not a claim that every reference unit test executes Rust internally.
 
@@ -73,3 +73,11 @@ Windows run 46504641499 completed 280 of 281 contracts; the remaining Rust termi
 The Windows PTY diagnostic confirmed a product bug: inherited-cursor negotiation completed and CMD printed the Unicode command/output and exited, but no final exit packet arrived. The terminal waited for its output reader before closing ConPTY, whose output pipe remains open while the console handle is alive. Version 0.1.2 closes the owned Windows pseudo-console after child exit while the reader drains concurrently, then emits the final exit packet. macOS retains its previous drain ordering. Local 281 contracts, eight units and all-target desktop Clippy passed; Windows verification is pending. The existing 0.1.1 assets remain immutable.
 
 The stricter installed-runtime probe now requires the packaged Node/plugin backend to answer `/version`, in addition to the actual native app and renderer. A fresh headless Linux runner exposed missing session/accessibility bus startup before the application setup callback; the hosted virtual desktop now runs in its own DBus session with the accessibility bus package. The initial native startup deadline allows a cold virtual desktop, while backend startup remains separately bounded. This does not change app code or claim a successful stricter probe yet.
+
+## 0.1.2 automated release result — 2026-12-01
+
+The immutable release source is `facc7be`. Both [Windows](https://github.com/Swttch/swttch-desktop/actions/runs/46508120645) and [Linux](https://github.com/Swttch/swttch-desktop/actions/runs/46508125202) passed 213 retained reference tests, 281 shared contracts, eight Rust units, optimized native packaging, and actual installed-app startup with the packaged plugin backend reporting 0.39.1. The Windows terminal case now observes its final Unicode output and exit event. The Linux virtual desktop uses an isolated DBus session.
+
+The macOS optimized `.app` passed 281 contracts using its actual bundled Rust host, all eight local Rust units, desktop-feature Clippy, strict ad-hoc code sealing, and actual bundled Node/plugin backend startup in an isolated temporary profile without a user-screen interaction. The official online plugin runtime update was separately exercised earlier; it is distinct from bundled-runtime startup.
+
+The final migration inventory still reports exactly three pending acceptance areas: actual native OS drop, complete Windows native workflow, and complete Linux native workflow. The installation/startup checks above do not replace those observations. No all-platform final cutover or trusted publisher signing/notarization is claimed. The public downloads are explicitly early access. The additional Windows landing-rendering test was added after its existing UI implementation, not labeled as test-first development.
