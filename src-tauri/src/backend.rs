@@ -9,7 +9,7 @@ use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
     process::{Child, Command},
-    sync::Mutex,
+    sync::{watch, Mutex},
 };
 use tokio_tungstenite::{
     connect_async,
@@ -24,6 +24,7 @@ pub struct Backend {
     pub home: PathBuf,
     state: Mutex<BackendState>,
     start_lock: Mutex<()>,
+    stopped: watch::Sender<u64>,
     reads: Mutex<HashMap<String, PendingRead>>,
 }
 struct BackendState {
@@ -46,6 +47,7 @@ impl Backend {
                 error: "채팅 환경을 준비하고 있습니다.".into(),
             }),
             start_lock: Mutex::new(()),
+            stopped: watch::channel(0).0,
             reads: Mutex::new(HashMap::new()),
         }))
     }
@@ -101,8 +103,18 @@ impl Backend {
             .into())
     }
     pub async fn start(self: &Arc<Self>) -> Result<()> {
-        let _lock = self.start_lock.lock().await;
-        let result = self.start_inner().await;
+        let mut stopped = self.stopped.subscribe();
+        let generation = *stopped.borrow();
+        let _lock = tokio::select! {
+            biased;
+            _ = stopped.changed() => bail!("Chat backend start was cancelled"),
+            guard = self.start_lock.lock() => guard,
+        };
+        let result = tokio::select! {
+            biased;
+            _ = stopped.changed() => Err(anyhow::anyhow!("Chat backend start was cancelled")),
+            result = self.start_inner(generation) => result,
+        };
         let mut state = self.state.lock().await;
         state.ready = result.is_ok();
         state.error = result
@@ -112,7 +124,7 @@ impl Backend {
             .unwrap_or_else(|| "프로젝트를 선택해 시작하세요.".into());
         result
     }
-    async fn start_inner(self: &Arc<Self>) -> Result<()> {
+    async fn start_inner(self: &Arc<Self>, generation: u64) -> Result<()> {
         let url = format!("http://127.0.0.1:{}/version", self.target_port);
         match Self::client().get(&url).send().await {
             Ok(_) => return self.verify().await,
@@ -137,12 +149,14 @@ impl Backend {
             });
         let fallback = (runtime.clone(), webview.clone());
         let (runtime, webview) = crate::runtime_update::resolve(&self.home, runtime, webview).await;
-        let result = self.start_runtime(&runtime, &webview).await;
+        let result = self.start_runtime(&runtime, &webview, generation).await;
         if let Err(error) = &result {
             if runtime != fallback.0 {
-                self.stop().await;
+                self.stop_child().await;
                 crate::runtime_update::reject(&runtime, &error.to_string());
-                return self.start_runtime(&fallback.0, &fallback.1).await;
+                return self
+                    .start_runtime(&fallback.0, &fallback.1, generation)
+                    .await;
             }
         }
         result
@@ -151,6 +165,7 @@ impl Backend {
         self: &Arc<Self>,
         runtime: &std::path::Path,
         webview: &std::path::Path,
+        generation: u64,
     ) -> Result<()> {
         let entry = runtime.join("backend.mjs");
         if !entry.exists() || !webview.join("index.html").exists() {
@@ -202,7 +217,14 @@ impl Backend {
                 }
             });
         }
-        self.state.lock().await.child = Some(child);
+        let mut state = self.state.lock().await;
+        if *self.stopped.borrow() != generation {
+            drop(state);
+            let _ = child.kill().await;
+            bail!("Chat backend start was cancelled");
+        }
+        state.child = Some(child);
+        drop(state);
         let expected = self.target_port;
         let ready = tokio::time::timeout(Duration::from_secs(30), async {
             while let Some(line) = lines.next_line().await? {
@@ -219,18 +241,18 @@ impl Backend {
         match ready {
             Ok(Ok(())) => {}
             Ok(Err(error)) => {
-                self.stop().await;
+                self.stop_child().await;
                 return Err(error);
             }
             Err(_) => {
-                self.stop().await;
+                self.stop_child().await;
                 bail!("백엔드 준비 시간이 초과됐습니다. 다시 시도해 주세요.");
             }
         }
         // Continue draining stdout so the child cannot block on a full pipe.
         tokio::spawn(async move { while let Ok(Some(_)) = lines.next_line().await {} });
         if let Err(error) = self.verify().await {
-            self.stop().await;
+            self.stop_child().await;
             return Err(error);
         }
         Ok(())
@@ -259,6 +281,11 @@ impl Backend {
         .into();
     }
     pub async fn stop(&self) {
+        self.stopped
+            .send_modify(|generation| *generation = generation.wrapping_add(1));
+        self.stop_child().await;
+    }
+    async fn stop_child(&self) {
         let child = self.state.lock().await.child.take();
         if let Some(mut child) = child {
             #[cfg(unix)]
@@ -357,5 +384,53 @@ impl Backend {
             reads.remove(&key);
         }
         result.map_err(anyhow::Error::msg)
+    }
+}
+
+#[cfg(test)]
+mod cancellation_tests {
+    use super::*;
+    struct Scratch(PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    struct AbortTask<T>(tokio::task::JoinHandle<T>);
+    impl<T> Drop for AbortTask<T> {
+        fn drop(&mut self) {
+            self.0.abort();
+        }
+    }
+    #[tokio::test]
+    async fn stopping_cancels_inflight_readiness_without_stopping_an_existing_server() {
+        let home =
+            Scratch(std::env::temp_dir().join(format!("swttch-start-cancel-{}", random_hex(8))));
+        let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0))
+            .await
+            .unwrap();
+        let address = listener.local_addr().unwrap();
+        let (accepted, ready) = tokio::sync::oneshot::channel();
+        let _server = AbortTask(tokio::spawn(async move {
+            let (_stream, _) = listener.accept().await.unwrap();
+            let _ = accepted.send(());
+            std::future::pending::<()>().await;
+        }));
+        let mut backend = Backend::new(home.0.clone(), &home.0.join("plugin")).unwrap();
+        Arc::get_mut(&mut backend).unwrap().target_port = address.port();
+        let owned = backend.clone();
+        let mut starting = AbortTask(tokio::spawn(async move { owned.start().await }));
+        ready.await.unwrap();
+        backend.stop().await;
+        let result = tokio::time::timeout(Duration::from_millis(250), &mut starting.0).await;
+        assert!(
+            result.is_ok(),
+            "an outstanding readiness/update check must be cancelled promptly"
+        );
+        assert!(result.unwrap().unwrap().is_err());
+        assert!(
+            tokio::net::TcpStream::connect(address).await.is_ok(),
+            "a reused server remains untouched"
+        );
     }
 }

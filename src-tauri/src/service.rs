@@ -114,7 +114,14 @@ impl Service {
         });
     }
     pub async fn restart(self: &Arc<Self>) -> Result<()> {
-        let result = self.backend.start().await;
+        let mut shutdown = self.shutdown.subscribe();
+        if *shutdown.borrow() {
+            anyhow::bail!("Desktop service is shutting down");
+        }
+        let result = tokio::select! {
+            result = self.backend.start() => result,
+            _ = shutdown.changed() => Err(anyhow::anyhow!("Desktop service is shutting down")),
+        };
         if result.is_ok() {
             if let Ok(settings) = self
                 .backend
@@ -137,7 +144,7 @@ impl Service {
         result
     }
     pub async fn stop(&self) {
-        let _ = self.shutdown.send(true);
+        self.shutdown.send_replace(true);
         self.terminals.stop();
         self.backend.stop().await;
     }

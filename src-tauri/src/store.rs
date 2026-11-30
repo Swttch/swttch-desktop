@@ -24,10 +24,14 @@ pub struct Store {
 impl Store {
     pub async fn open(home: PathBuf) -> Result<Self> {
         std::fs::create_dir_all(&home)?;
-        let mut options = ConnectOptions::new(format!(
-            "sqlite://{}?mode=rwc",
-            home.join("desktop.sqlite").display()
-        ));
+        let database = home.join("desktop.sqlite");
+        // An opaque SQLite URI preserves Windows drive letters and literal ?, # and % in paths.
+        let encoded = percent_encoding::utf8_percent_encode(
+            &database.to_string_lossy(),
+            percent_encoding::NON_ALPHANUMERIC,
+        )
+        .to_string();
+        let mut options = ConnectOptions::new(format!("sqlite:{encoded}?mode=rwc"));
         options.max_connections(1).sqlx_logging(false);
         let db = Database::connect(options).await?;
         use sea_orm::ConnectionTrait;
@@ -506,4 +510,45 @@ pub fn merge_settings(current: &Value, patch: &Value) -> Result<Value> {
         }
     }
     Ok(next)
+}
+
+#[cfg(test)]
+mod path_tests {
+    use super::*;
+    struct Scratch(PathBuf);
+    impl Drop for Scratch {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    #[tokio::test]
+    async fn sqlite_preserves_the_exact_data_directory_including_uri_characters() {
+        let scratch = Scratch(std::env::temp_dir().join(format!(
+            "swttch-database-uri-{}",
+            crate::util::random_hex(8)
+        )));
+        let home = scratch.0.join(if cfg!(windows) {
+            "한국 #% data"
+        } else {
+            "한국 #%? data"
+        });
+        let first = Store::open(home.clone())
+            .await
+            .expect("open the requested data directory");
+        first
+            .write_settings(&json!({"clock":{"seconds":true}}), false)
+            .await
+            .unwrap();
+        assert!(
+            home.join("desktop.sqlite").is_file(),
+            "the database must stay in the exact requested directory"
+        );
+        first.db.close().await.unwrap();
+        let second = Store::open(home.clone()).await.unwrap();
+        assert_eq!(
+            second.settings().await.unwrap()["values"]["clock"]["seconds"],
+            true
+        );
+        second.db.close().await.unwrap();
+    }
 }
