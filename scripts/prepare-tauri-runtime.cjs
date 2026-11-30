@@ -4,25 +4,24 @@ const { createHash } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const root = resolve(__dirname, '..');
 
-async function standaloneNode() {
-  const version = process.version;
-  const platform = process.platform;
-  const arch = process.arch;
-  const name = `node-${version}-${platform}-${arch}`;
-  const cache = join(root, 'artifacts/node-runtime', name);
+async function standaloneNode({ version = process.version, platform = process.platform, arch = process.arch, cacheRoot = join(root, 'artifacts/node-runtime'), fetcher = fetch, extractArchive } = {}) {
+  const distribution = platform === 'win32' ? 'win' : platform;
+  const name = `node-${version}-${distribution}-${arch}`;
+  const cache = join(cacheRoot, name);
   const binary = platform === 'win32' ? join(cache, 'node.exe') : join(cache, 'bin/node');
   if (existsSync(binary)) return binary;
-  mkdirSync(join(root, 'artifacts/node-runtime'), { recursive: true });
+  mkdirSync(cacheRoot, { recursive: true });
   const archiveName = name + (platform === 'win32' ? '.zip' : '.tar.gz');
   const base = `https://nodejs.org/dist/${version}/`;
-  const sums = await fetch(base + 'SHASUMS256.txt'); if (!sums.ok) throw new Error(`Cannot read official Node checksums (${sums.status})`);
+  const sums = await fetcher(base + 'SHASUMS256.txt'); if (!sums.ok) throw new Error(`Cannot read official Node checksums (${sums.status})`);
   const entry = (await sums.text()).split('\n').map(line => line.trim().split(/\s+/)).find(parts => parts[1] === archiveName);
   if (!entry) throw new Error(`No official Node archive for ${platform}/${arch}`);
-  const response = await fetch(base + archiveName); if (!response.ok) throw new Error(`Cannot download official Node (${response.status})`);
+  const response = await fetcher(base + archiveName); if (!response.ok) throw new Error(`Cannot download official Node (${response.status})`);
   const bytes = Buffer.from(await response.arrayBuffer());
   if (createHash('sha256').update(bytes).digest('hex') !== entry[0]) throw new Error('Official Node archive checksum mismatch');
-  const archive = join(root, 'artifacts/node-runtime', archiveName); writeFileSync(archive, bytes);
-  if (platform === 'win32') {
+  const archive = join(cacheRoot, archiveName); writeFileSync(archive, bytes);
+  if (extractArchive) await extractArchive({ archive, destination: cacheRoot, platform });
+  else if (platform === 'win32') {
     const quote = value => "'" + value.replaceAll("'", "''") + "'";
     execFileSync('powershell.exe', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath ${quote(archive)} -DestinationPath ${quote(resolve(cache, '..'))} -Force`]);
   } else execFileSync('tar', ['-xzf', archive, '-C', resolve(cache, '..')]);
@@ -53,4 +52,4 @@ async function prepareRuntime({ backend = resolve(root, '../../backend/dist'), w
   return report;
 }
 if (require.main === module) prepareRuntime().then(report => console.log(`Prepared external chat runtime: ${Object.keys(report.files).length} files, Node ${report.nodeVersion}`)).catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { prepareRuntime };
+module.exports = { prepareRuntime, standaloneNode };
