@@ -1,13 +1,14 @@
 const { randomUUID } = require('node:crypto');
 const { basename } = require('node:path');
 
-function createTerminalManager({ idleTimeoutMs = 30000, spawn = (...args) => require('node-pty').spawn(...args) } = {}) {
+const systemSpawn = (...args) => require('node-pty').spawn(...args);
+function createTerminalManager({ idleTimeoutMs = 30000, spawn = systemSpawn, cooperativeShutdown = process.platform === 'win32' && spawn === systemSpawn } = {}) {
   const terminals = new Map();
   const remove = row => {
     clearTimeout(row.idleTimer); terminals.delete(row.id); row.listeners.clear();
     if (row.exited) return Promise.resolve();
     const kill = () => { if (!row.exited) { try { row.pty.kill(); } catch {} } };
-    if (process.platform === 'win32') {
+    if (cooperativeShutdown) {
       // Let ConPTY finish attaching before a forced process-list lookup is needed.
       try { row.pty.write('exit\r'); } catch {}
       row.forceTimer = setTimeout(kill, 1000); row.forceTimer.unref();
