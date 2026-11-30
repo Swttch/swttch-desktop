@@ -1,5 +1,7 @@
 name: Native release verification
 on:
+  push:
+    branches: [feat/tauri-port]
   workflow_dispatch:
 permissions:
   contents: read
