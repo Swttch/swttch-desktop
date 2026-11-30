@@ -19,7 +19,7 @@ async function startReference(t) {
 
 async function startCandidate(t, options = {}) {
   const home = options.home || mkdtempSync(join(tmpdir(), 'swttch-rust-contract-'));
-  const executable = resolve(__dirname, '../../src-tauri/target/debug/swttch-desktop-host') + (process.platform === 'win32' ? '.exe' : '');
+  const executable = process.env.SWTTCH_CONTRACT_BINARY || resolve(__dirname, '../../src-tauri/target/debug/swttch-desktop-host') + (process.platform === 'win32' ? '.exe' : '');
   const child = spawn(executable, [], { cwd: resolve(__dirname, '../..'),
     env: { ...process.env, SWTTCH_PORT: '0', SWTTCH_DESKTOP_HOME: home, XDG_CONFIG_HOME: join(home, 'plugin'), SWTTCH_BACKEND_PORT: '0', SWTTCH_RUNTIME_DIR: join(home, 'missing-runtime'), ...options.env }, stdio: ['ignore', 'pipe', 'pipe'] });
   options.onSpawn?.(child);

@@ -13,6 +13,9 @@ if (process.platform === 'darwin') {
   filename = `Swttch_${version}_${arch}.zip`;
   const app = join(bundle, 'macos/Swttch.app');
   if (!existsSync(app)) throw new Error('Build the production .app first');
+  // Ad-hoc sealing makes the bundle internally valid without claiming Developer ID notarization.
+  execFileSync('codesign', ['--force', '--sign', '-', app]);
+  execFileSync('codesign', ['--verify', '--deep', '--strict', app]);
   execFileSync('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, join(output, filename)]);
   minimumOS = 'macOS 13.5'; label = process.arch === 'arm64' ? 'macOS · Apple silicon' : 'macOS · Intel';
 } else {

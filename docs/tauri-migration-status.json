@@ -1,6 +1,6 @@
 {
   "referenceCommit": "e69dfb0",
-  "note": "Verified entries identify their actual shared-code or Rust boundary evidence; they do not imply unobserved platform behavior. Native OS drop, Windows and Linux workflows remain pending. The single reference test default change is explicitly reviewed below. On 2026-12-01 five reference suites received explicit Windows fixture/OS-semantics corrections after real runner failures; previous hashes and reasons are retained per suite. POSIX checks remain in place, and Windows private-file tests inspect ACLs instead of meaningless mode bits.",
+  "note": "Verified entries identify their actual shared-code or Rust boundary evidence; they do not imply unobserved platform behavior. Native OS drop, Windows and Linux workflows remain pending. The single reference test default change is explicitly reviewed below. On 2026-12-01 six reference suites received explicit Windows fixture/OS-semantics corrections after real runner failures; previous hashes and reasons are retained per suite. POSIX checks remain in place, and Windows private-file tests inspect ACLs instead of meaningless mode bits.",
   "api": {
     "SETTINGS_PACKAGES": {
       "path": "/desktop-api/settings-packages",
@@ -801,8 +801,13 @@
         "test/contracts/product.test.cjs",
         "test/member-onboarding.test.cjs"
       ],
-      "sha256": "615a0bef8814d88e569d52e9ef373455cd7c2bec28e5ce150f805b3ca19de66f",
-      "assessment": "Shared renderer/helper implementation retained. This reference suite runs unchanged against that shared code; Rust service boundary is exercised separately."
+      "sha256": "d4918741cc24331cac29aaa5003282ec0844dc5a08014c2b97fee68ab9e23933",
+      "assessment": "Original onboarding scenarios and linking effects retained; bounded DOM-condition polling replaces a fixed one-frame scheduling assumption.",
+      "previousSha256": "615a0bef8814d88e569d52e9ef373455cd7c2bec28e5ce150f805b3ca19de66f",
+      "platformReview": {
+        "date": "2026-12-01",
+        "reason": "Wait for the observable signed-in workspace on slow Windows runners instead of assuming the React transition completes in one 20ms flush; all original linking/toast assertions remain."
+      }
     },
     "new-tab-menu.test.cjs": {
       "status": "verified",

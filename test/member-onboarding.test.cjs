@@ -85,7 +85,8 @@ for (const linked of [true, false]) test(`legacy license result is announced onl
   const f = await fixture(t, true, linked ? { linked: true } : { error: 'verification-unavailable' });
   await f.begin();
   assert.deepEqual(f.notices, []);
-  await React.act(async () => f.finish()); await f.flush();
+  await React.act(async () => f.finish());
+  for (let attempt = 0; attempt < 25 && !document.querySelector('[data-workspace]'); attempt++) await f.flush();
   assert.ok(document.querySelector('[data-workspace]'));
   assert.equal(f.notices.length, linked ? 1 : 0);
   if (linked) assert.match(f.notices[0], /JetBrains.*올라운더.*연결/);

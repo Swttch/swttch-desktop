@@ -879,7 +879,7 @@ function createLocalService({ home = process.env.SWTTCH_DESKTOP_HOME || join(hom
     home, start, middleware,
     bind(server) { port = server.address().port; if (!boundServers.has(server)) { boundServers.add(server); server.on('upgrade', (req, socket, head) => { void upgrade(req, socket, head).catch(() => rejectUpgrade(socket, 503, 'Service Unavailable')); }); } },
     async stop() {
-      stopping = true; clearInterval(settingsTimer); terminals.stop(); unsubscribeBackend(); folderDialog.stop();
+      stopping = true; clearInterval(settingsTimer); await terminals.stop(); unsubscribeBackend(); folderDialog.stop();
       for (const res of streams.keys()) res.end();
       streams.clear();
       if (starting) await starting;

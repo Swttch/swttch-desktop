@@ -1,6 +1,6 @@
 const { createServer } = require('node:http');
 const { readFile } = require('node:fs/promises');
-const { resolve, join, extname } = require('node:path');
+const { resolve, join, extname, sep } = require('node:path');
 const { createLocalService } = require('./local-service.cjs');
 
 const { isShellSettingsRequest } = require('./settings-navigation.mjs');
@@ -15,7 +15,7 @@ async function startHost({ port = API_PORT, home, allowedOrigins = [], backend, 
     try {
       const path = new URL(req.url, 'http://localhost').pathname;
       const file = isShellSettingsRequest(req.url) || path === PATH.HOME || (path === PATH.PROJECTS || path.startsWith(PATH.PROJECTS + '/')) || path === '/index.html' ? join(renderer, 'index.html') : resolve(renderer, '.' + decodeURIComponent(path));
-      if (!file.startsWith(renderer + '/') || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404); res.end(); return; }
+      if (!file.startsWith(renderer + sep) || !['GET', 'HEAD'].includes(req.method)) { res.writeHead(404); res.end(); return; }
       const data = await readFile(file);
       res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       res.end(req.method === 'HEAD' ? undefined : data);
