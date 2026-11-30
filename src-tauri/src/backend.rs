@@ -8,13 +8,16 @@ use serde_json::{json, Value};
 use std::{collections::HashMap, path::PathBuf, sync::Arc, time::Duration};
 use tokio::{
     io::{AsyncBufReadExt, BufReader},
-    process::{Child, Command},
+    process::Child,
     sync::{watch, Mutex},
 };
 use tokio_tungstenite::{
     connect_async,
     tungstenite::{client::IntoClientRequest, Message},
 };
+
+#[cfg(unix)]
+use tokio::process::Command;
 
 type PendingRead = (String, Shared<BoxFuture<'static, Result<Value, String>>>);
 
@@ -172,28 +175,29 @@ impl Backend {
             bail!("채팅 실행 파일이 없습니다. runtime-build를 실행해 주세요.");
         }
         let pair = random_hex(24);
-        let mut child = Command::new(
+        let mut command = crate::util::background_command(
             std::env::var_os("SWTTCH_NODE_EXECUTABLE").unwrap_or_else(|| "node".into()),
-        )
-        .arg(entry)
-        .env("PATH", crate::util::command_path())
-        .current_dir(runtime)
-        .env("ELECTRON_RUN_AS_NODE", "1")
-        .env("NODE_ENV", "production")
-        .env("JETBRAINS_MODE", "false")
-        .env("PORT", self.target_port.to_string())
-        .env("CCG_BIND", "127.0.0.1")
-        .env("WEBVIEW_DIR", webview)
-        .env("CCG_AUTH_TOKEN", &self.token)
-        .env("CCG_INITIAL_PAIR_CODE", &pair)
-        .env("CCG_HOME", &self.home)
-        .env("CCG_HOST_PID", std::process::id().to_string())
-        .env("CCG_DISABLE_IDLE_SHUTDOWN", "true")
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()?;
+        );
+        let mut child = command
+            .arg(entry)
+            .env("PATH", crate::util::command_path())
+            .current_dir(runtime)
+            .env("ELECTRON_RUN_AS_NODE", "1")
+            .env("NODE_ENV", "production")
+            .env("JETBRAINS_MODE", "false")
+            .env("PORT", self.target_port.to_string())
+            .env("CCG_BIND", "127.0.0.1")
+            .env("WEBVIEW_DIR", webview)
+            .env("CCG_AUTH_TOKEN", &self.token)
+            .env("CCG_INITIAL_PAIR_CODE", &pair)
+            .env("CCG_HOME", &self.home)
+            .env("CCG_HOST_PID", std::process::id().to_string())
+            .env("CCG_DISABLE_IDLE_SHUTDOWN", "true")
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .kill_on_drop(true)
+            .spawn()?;
         let mut lines = BufReader::new(child.stdout.take().context("Missing chat stdout")?).lines();
         if let Some(stderr) = child.stderr.take() {
             let mut lines = BufReader::new(stderr).lines();

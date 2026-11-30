@@ -111,3 +111,15 @@ pub fn session_url(path: &str, uid: Option<&str>, pair: &str, port: u16) -> Resu
 pub fn valid_session_id(id: &str) -> bool {
     id.len() == 36 && id.bytes().all(|b| b.is_ascii_hexdigit() || b == b'-')
 }
+
+/// Spawn background helpers without allocating a Windows console window.
+pub fn background_command(program: impl AsRef<std::ffi::OsStr>) -> tokio::process::Command {
+    let command = tokio::process::Command::new(program);
+    #[cfg(windows)]
+    let command = {
+        let mut command = command;
+        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        command
+    };
+    command
+}

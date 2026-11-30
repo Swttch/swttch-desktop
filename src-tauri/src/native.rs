@@ -30,7 +30,7 @@ async fn helper(arguments: &[&str]) -> Result<serde_json::Value> {
     };
     let output = tokio::time::timeout(
         std::time::Duration::from_secs(300),
-        tokio::process::Command::new(executable)
+        crate::util::background_command(executable)
             .args(arguments)
             .kill_on_drop(true)
             .output(),

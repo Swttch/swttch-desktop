@@ -19,6 +19,11 @@ if (process.platform === 'darwin') {
   execFileSync('ditto', ['-c', '-k', '--sequesterRsrc', '--keepParent', app, join(output, filename)]);
   minimumOS = 'macOS 13.5'; label = process.arch === 'arm64' ? 'macOS · Apple silicon' : 'macOS · Intel';
 } else {
+  if (process.platform === 'win32') {
+    const main = readFileSync(join(root, 'src-tauri/target/release/swttch-desktop.exe'));
+    const pe = main.readUInt32LE(0x3c);
+    if (main.readUInt32LE(pe) !== 0x4550 || main.readUInt16LE(pe + 24 + 68) !== 2) throw new Error('The production app must use the Windows GUI subsystem');
+  }
   const format = process.platform === 'linux' ? 'deb' : process.platform === 'win32' ? 'nsis' : null;
   if (!format) throw new Error('Unsupported release platform');
   const files = readdirSync(join(bundle, format)).filter(name => name.endsWith(format === 'deb' ? '.deb' : '.exe'));
