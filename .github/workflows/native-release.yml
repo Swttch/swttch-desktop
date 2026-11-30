@@ -9,13 +9,19 @@ on:
         type: choice
         default: all
         options: [all, windows, linux, macos]
+      artifact_run:
+        description: Existing successful run whose installer should be tested without rebuilding
+        type: string
+        default: ''
 concurrency:
   group: native-${{ github.ref }}-${{ inputs.platform || 'all' }}
   cancel-in-progress: true
 permissions:
   contents: read
+  actions: read
 jobs:
   native:
+    if: inputs.artifact_run == ''
     name: ${{ matrix.os }} native tests and package
     strategy:
       fail-fast: false
@@ -94,3 +100,36 @@ jobs:
           path: source/packages/swttch-desktop/artifacts/release/*
           if-no-files-found: error
           retention-days: 7
+
+  installed:
+    if: inputs.artifact_run != ''
+    name: Verify published build installer
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.platform == 'windows' && '["windows-2022"]' || inputs.platform == 'linux' && '["ubuntu-24.04"]' || '["ubuntu-24.04","windows-2022"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.3.0'
+      - name: Download exact CI installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_RUN: ${{ inputs.artifact_run }}
+          ARTIFACT_NAME: swttch-${{ runner.os }}-${{ runner.arch }}
+        run: gh run download "$ARTIFACT_RUN" -R Swttch/swttch-desktop -n "$ARTIFACT_NAME" -D artifacts/release
+      - name: Install virtual display
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+      - name: Installed Linux native startup
+        if: runner.os == 'Linux'
+        run: xvfb-run -a bash ./scripts/build.sh installed-smoke
+      - name: Installed Windows native startup
+        if: runner.os == 'Windows'
+        run: bash ./scripts/build.sh installed-smoke
