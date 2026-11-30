@@ -97,7 +97,7 @@ async function startProduct(t, engine, options = {}) {
   let base, host, store, candidate, referenceProcess;
   async function startEngine() {
   const commandStart = commands.length;
-  if (engine === 'node' && options.isolatedReference) {
+  if (engine === 'node' && (options.isolatedReference || process.platform === 'win32' || process.env.SWTTCH_CONTRACT_REFERENCE_PROCESS === '1')) {
     referenceProcess = require('node:child_process').fork(join(__dirname,'reference-product-process.cjs'), [], {
       env:{...process.env,...environment,CLAUDE_CONFIG_DIR:join(home,'claude')}, stdio:['ignore','ignore','inherit','ipc'],
     });
