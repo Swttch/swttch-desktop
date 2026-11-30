@@ -1,12 +1,16 @@
 // Every excluded or already integrated key needs a concrete host/storage reason.
 export const chatSettingsCoverage = Object.freeze({
+ commitMessageInstructions:'JetBrains IDE commit-window message generation; Desktop has no IDE commit window',
+ commitMessageUseClaudeMd:'JetBrains IDE commit-window message generation; Desktop has no IDE commit window',
+ chatPageSize:'Legacy record-count setting retained for older plugins; the current control writes chatMessagesPerPage',
+ chatPageSizeMigrated:'Internal upstream one-time migration marker; Desktop never writes it',
  chatFontFromIde:'JetBrains interface font requires an IDE bridge; Desktop edits chatFontFamily',
  codeFontFromIde:'JetBrains editor font requires an IDE bridge; Desktop edits codeFontFamily',
  desktopScaleMigrated:'Internal one-time font scale migration marker, not a user preference',
  transcriptViewModeBySession:'Per-session header override; Desktop exposes the default transcriptViewMode and retains individual overrides',
  uiLanguage:'Desktop General: import-once interface language and explicit propagation',
  uiDirection:'Desktop General: import-once direction and explicit propagation',
- nodePath:'IDE bootstrap selects its Node executable; Desktop launches its own Node host',
+ nodePath:'IDE bootstrap selects its Node executable; Desktop bundles the external plugin Node runtime',
  hostMode:'JetBrains editor-tab/tool-window placement has no Desktop counterpart',
  openSettingsAs:'Desktop owns settings navigation; the embedded chat header is hidden',
  useCtrlEnterToSend:'Legacy value read by the shared composer shortcut resolver',

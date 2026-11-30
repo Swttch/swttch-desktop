@@ -1,5 +1,9 @@
 # Swttch Desktop 핵심 원칙
 
+## Tauri migration (2026-11-27)
+
+The user approved replacing the Electron shell and the desktop-specific Node.js server with Tauri and Rust. The existing plugin chat backend remains Node.js. The browser and native app must share the Rust HTTP/WebSocket service; do not move shared behavior exclusively into Tauri commands. During migration the existing implementation remains the behavioral reference. Production entry points are migrated together with the acceptance ledger. Validate every shared requirement and the target OS before declaring that platform ready; the all-platform gate retains outstanding Windows/Linux checks. The Electron/Node-specific rules below describe the historical reference implementation and remain applicable to it. The current architecture and validation limits are documented in tauri-migration.md and tauri-validation.md.
+
 ## Electron과 localhost 브라우저의 동등한 실행
 
 > 2026-10-08 사용자 확정.

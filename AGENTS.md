@@ -14,16 +14,16 @@ For frontend work, also read the [design system](DESIGN.md) and [UI playbook](do
 - Implement all dropdowns with Tippy. Do not replace it with manual positioning and global outside-click listeners. Use the shared `Dropdown.tsx` for new dropdowns and preserve outside-click dismissal, Escape dismissal, and mutually exclusive opening.
 - Preserve existing hover and focus tooltips when refactoring to click dropdowns. Tooltips and dropdowns coexist as separate Tippy instances; showing a tooltip must not close an open dropdown.
 
-- Use the same React + TypeScript frontend and local Node.js backend in Electron and localhost browsers.
+- The user approved the Tauri/Rust migration on 2026-11-27. Share the React + TypeScript frontend and Rust HTTP/WebSocket desktop service between Tauri and localhost browsers. Keep the existing plugin chat backend in Node.js. Preserve the Electron/Node reference until migration acceptance is complete (see docs/tauri-migration.md).
 - Shared features must actually work in browsers. Electron-only preload dependencies or browser mocks do not establish completion of shared functionality.
-- Perform routine frontend implementation, execution, and verification in the Codex browser on localhost. Verify Electron-specific integrations separately in the native app.
-- Use the desktop package's pnpm scripts: `pnpm run dev` (Electron development), `pnpm run dev:browser` (browser), `pnpm start` (normal app), `pnpm run build`, and `pnpm test`. Use `pnpm run runtime:build` to invoke the parent repository's official build script for the CCG runtime.
+- Perform routine frontend implementation, execution, and verification in the Codex browser on localhost. Verify Tauri-specific integrations separately in the native app.
+- Use the desktop package's pnpm scripts: `pnpm run dev` (Tauri development), `pnpm run dev:browser` (browser), `pnpm start` (normal app), `pnpm run build`, and `pnpm test`. Use `pnpm run runtime:build` to invoke the parent repository's official build script for the CCG runtime.
 - Reuse the existing chat app and backend. Do not duplicate CLI or session business logic in the shell.
 - Each workspace panel owns its tab list and selected tab. Tabs host independent applications; a chat session is not a tab entity. The approved scope includes multiple chat tabs and nested horizontal/vertical splits. Keep mounted views alive when changing tabs, splitting, or resizing.
 - The project title bar ends at the sidebar boundary. Panel-local tab strips occupy the workspace area to its right. Keep the left rail and use `⇧⌘S` to toggle only the middle project/session sidebar.
 - Implement navigation with React Router through `useRouter()` and `router.push(PATH.*)`. Define path literals in `src/paths.mjs` and import them through `renderer/src/routes.ts` in the frontend. Substitute route parameters with the shared `replacePathParams` helper.
 
-- Use the Drizzle ORM schema and repositories for SQLite data access. Restrict raw SQL to schema-upgrade DDL. Import projects only from `~/.claude-code-gui/entities/project/projects.entity.jsonl` and never modify the original file.
+- The Rust migration uses SeaORM entities and repositories for SQLite data access; retain the existing Drizzle schema as the compatibility reference. Restrict raw SQL to schema-upgrade DDL. Import projects only from `~/.claude-code-gui/entities/project/projects.entity.jsonl` and never modify the original file.
 
 - Manage frontend HTTP reads and writes with TanStack Query (`useQuery`/`useMutation`). Do not duplicate server state in separate React state. Update the Query cache when SSE events arrive. Reuse the embedded chat's existing WebSocket implementation.
 - Follow RESTful API conventions in the backend: resource-oriented routes, GET for reads, POST for creation, PUT for full replacement, PATCH for partial updates, and DELETE for deletion. Keep shared route constants in `src/api-paths.mjs`.

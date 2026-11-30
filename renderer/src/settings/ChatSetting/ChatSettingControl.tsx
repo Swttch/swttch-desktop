@@ -25,7 +25,8 @@ export function ChatSettingControl({field}:{field:Field}){
  if(field.hidden)return null;
  const title=t(field.copy+'.label')+(field.key.endsWith('Custom')?' · '+t('general.composer.custom'):'');
  const descriptionKey=field.key==='composerFollowUpBehavior'?'general.composer.followUp.descriptionNoShortcut':field.copy+'.description';
- const description=t(descriptionKey)===descriptionKey?undefined:t(descriptionKey);
+ const descriptionCopy=t(descriptionKey,{...(field.min===undefined?{}:{min:field.min}),...(field.max===undefined?{}:{max:field.max})});
+ const description=descriptionCopy===descriptionKey?undefined:descriptionCopy;
  const save=async(value:SettingValue)=>{setLocalError('');try{await field.save(value);}catch(error){setLocalError(error instanceof Error?error.message:copy.settingsUnavailable);}};
  let options=(field.options||[]).map(([value,label])=>({value,label:t(label)}));
  if(usesCatalog){
@@ -48,7 +49,7 @@ export function ChatSettingControl({field}:{field:Field}){
  }
  const selected=String(effective??'');
  if(selected&&!options.some(o=>o.value===selected))options.push({value:selected,label:selected});
- const error=localError||field.error||catalog.error?.message||preview.error?.message||account.error?.message;
+ const error=localError||field.error||(usesCatalog?catalog.error?.message:undefined)||preview.error?.message||(isReading?account.error?.message:undefined);
  return <div data-chat-setting={field.key}>
   <SettingsRow title={title} description={description}>
    <div className="flex max-w-full flex-col items-end gap-2">
@@ -58,7 +59,7 @@ export function ChatSettingControl({field}:{field:Field}){
      field.kind==='shortcut'?<ShortcutRecorder title={title} value={selected} voice={field.key.startsWith('voice.')} pending={field.pending} onSave={save}/>:
      <DraftInput title={title} value={field.value} pending={field.pending} min={field.min} max={field.max} step={field.step} placeholder={field.key==='voice.readAloudSpeed'?String(account.data?.speed??1):field.nullable?t('audit.default'):undefined} nullable={field.nullable} numeric={field.kind==='number'} onSave={save}/>
     }
-    {catalog.error&&<button type="button" className="settings-select" onClick={()=>void catalog.refetch()}>{copy.retry}</button>}
+    {usesCatalog&&catalog.error&&<button type="button" className="settings-select" onClick={()=>void catalog.refetch()}>{copy.retry}</button>}
    </div>
   </SettingsRow>
   {field.deferredPaid&&<p role="note" className="px-5 pb-4 text-sm text-muted">{t('audit.paidPending')}</p>}

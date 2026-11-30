@@ -376,12 +376,12 @@ export const chatSettingsCatalog = Object.freeze([
     "step": 0.25
   },
   {
-    "key": "chatPageSize",
+    "key": "chatMessagesPerPage",
     "section": "loading",
     "copy": "general.chatLoading.pageSize",
     "kind": "number",
-    "default": 50,
-    "min": 50,
+    "default": 20,
+    "min": 10,
     "max": 1000,
     "step": 1
   },

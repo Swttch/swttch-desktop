@@ -1,3 +1,4 @@
+import {PromptSuggestionSettingItem} from './PromptSuggestionSettingItem';
 import {DisableWorkflowsSettingItem} from './DisableWorkflowsSettingItem';
 import {UltracodeSettingItem} from './UltracodeSettingItem';
 import {ModelEffortSettingItem} from './ModelEffortSettingItem';
@@ -11,5 +12,5 @@ import { FastModeSettingItem } from './FastModeSettingItem';
 import { ThinkingSummariesSettingItem } from './ThinkingSummariesSettingItem';
 export function ModelResponsesSection() {
   const copy = useSettingsCopy();
-  return <SettingsSection title={copy.topicModelResponses}><ModelSettingItem /><EffortSettingItem /><ResponseLanguageSettingItem /><ThinkingSettingItem /><FastModeSettingItem /><ThinkingSummariesSettingItem /><ModelEffortSettingItem/><UltracodeSettingItem/><DisableWorkflowsSettingItem/></SettingsSection>;
+  return <SettingsSection title={copy.topicModelResponses}><ModelSettingItem /><EffortSettingItem /><ResponseLanguageSettingItem /><ThinkingSettingItem /><FastModeSettingItem /><PromptSuggestionSettingItem /><ThinkingSummariesSettingItem /><ModelEffortSettingItem/><UltracodeSettingItem/><DisableWorkflowsSettingItem/></SettingsSection>;
 }

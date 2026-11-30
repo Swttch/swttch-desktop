@@ -1,5 +1,6 @@
 import { t, useShellTranslation } from './i18n';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { subscribeDirectoryDrops } from '../../src/directory-drop.mjs';
 import { useMutation } from '@tanstack/react-query';
 import { ProjectDialog } from './ProjectDialog';
 import { desktopApi } from './api';
@@ -17,6 +18,12 @@ export function AddProjectModal({ onClose, onAdded }: { onClose: () => void; onA
     onAdded(project.id);
   } });
   const busy = picker.isPending || create.isPending;
+  useEffect(() => subscribeDirectoryDrops(window, paths => {
+    if (busy) return;
+    setDragging(false);
+    if (paths.length !== 1) { setError(t("Drop one folder. Files cannot be added as projects.")); return; }
+    setPath(paths[0]); setError(''); setNotice('');
+  }), [busy]);
   async function choose(expectedName?: string) {
     setError('');
     try {

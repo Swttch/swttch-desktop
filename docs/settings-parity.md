@@ -91,3 +91,11 @@ The earlier 195-test verification above established persistence and navigation, 
 ### Source refresh (2026-11-26)
 
 The [dated refresh](settings-parity-2026-11-26.md) supersedes the older inventory: 62 top-level GUI keys, 50 Desktop GUI controls (four paid preferences deferred), current native keys, retired pagination and new history/font/reading/session controls. Historical counts above retain their original dates. This refresh has no actual screen verification because the computer connection is unavailable.
+
+### Tauri migration source refresh (2026-11-28)
+
+The current plugin replaces record-count `chatPageSize` with message-count `chatMessagesPerPage` (default 20, range 10–1000). Desktop now edits the new key and computes its loading budget from message counts. The legacy key remains untouched for older plugin installations; `chatPageSizeMigrated` belongs exclusively to the original runtime migration. No plugin source was changed. A new shared contract first failed on the unknown current key, then passed against Node and Rust after the catalog/control update. The old reference test default expectation was explicitly updated for this upstream specification change; all other reference scenarios remain.
+
+This refresh verifies the new key transport and source inventory separately from actual history-window effects. It does not renew all earlier settings audit results; see [the Tauri validation record](tauri-validation.md) for runtime observations and limitations.
+
+Final macOS UI check: the native control displayed 10–1000, saving 30 updated the loading budget from 200 to 300, and Chrome on the same Rust service read 30. The real installed editor catalog also rendered after the raw catalog transport regression was fixed. Both OS-home and Desktop data were isolated for these writes. Actual long-history retention/request effects were not re-measured; they remain separate from the observed setting and budget effects.

@@ -80,8 +80,8 @@ test('member-paid defaults remain read-only until Desktop entitlement integratio
 
 test('current loading controls replace retired pagination and defaults follow the original runtime',async()=>{
  const {chatSettingsCatalog:catalog}=await import('../src/chat-settings-catalog.mjs');
- assert.equal(catalog.some(s=>s.key==='chatPagination'),false);
- for(const [key,value] of Object.entries({fontSize:16,lineHeight:null,notificationBanner:null,composerFollowUpBehavior:null,chatWindowing:true,chatPageSize:50,chatLatestPages:5,chatHistoryPages:5,chatFontFamily:null,codeFontFamily:null,wheelScrollSpeed:1,transcriptViewMode:'normal'}))
+ assert.equal(catalog.some(s=>['chatPagination','chatPageSize'].includes(s.key)),false);
+ for(const [key,value] of Object.entries({fontSize:16,lineHeight:null,notificationBanner:null,composerFollowUpBehavior:null,chatWindowing:true,chatMessagesPerPage:20,chatLatestPages:5,chatHistoryPages:5,chatFontFamily:null,codeFontFamily:null,wheelScrollSpeed:1,transcriptViewMode:'normal'}))
   assert.deepEqual(catalog.find(s=>s.key===key)?.default,value,key);
 });
 
