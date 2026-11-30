@@ -7,7 +7,9 @@ const { startProduct } = require('./product-fixture.cjs');
 for (const engine of ['node', 'rust']) test(`${engine}: project import preserves IDs and unknown fields without rewriting its source`, async t => {
   let source, original;
   const app = await startProduct(t, engine, { legacy: true, seed(home, project) {
-    const directory = join(home, '.claude-code-gui/entities/project'); mkdirSync(directory, { recursive: true }); source = join(directory, 'projects.entity.jsonl');
+    const directory = join(process.platform === 'win32' ? process.env.USERPROFILE : home, '.claude-code-gui/entities/project'); mkdirSync(directory, { recursive: true }); source = join(directory, 'projects.entity.jsonl');
+    const previous = require('node:fs').existsSync(source) ? readFileSync(source) : null;
+    t.after(() => { if(previous) writeFileSync(source,previous); else require('node:fs').rmSync(source,{force:true}); });
     original = JSON.stringify({ id: 77, path: project, alias: 'Imported', future: { kept: true }, createdAt: 123, lastModified: 456 }) + '\n'; writeFileSync(source, original);
   } });
   await app.bootstrap(); await app.login();

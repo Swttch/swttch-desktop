@@ -75,7 +75,7 @@ jobs:
         run: bash ./scripts/build.sh host-smoke
       - name: Shared Node and Rust contracts
         timeout-minutes: 5
-        run: bash ./scripts/build.sh host-test-focused --test-reporter=tap test/contracts/*.test.cjs
+        run: bash ./scripts/build.sh host-test-focused --test-reporter=tap --test-timeout=30000 test/contracts/*.test.cjs
       - name: Rust unit tests
         run: bash ./scripts/build.sh host-unit-test
       - name: Production native bundle
