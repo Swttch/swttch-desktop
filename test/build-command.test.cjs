@@ -22,7 +22,9 @@ test('build entry point uses pnpm from any directory and forwards arguments to e
       env: { ...process.env, PATH: fixture + ':' + process.env.PATH, ELECTRON_RUN_AS_NODE: '1' },
     });
     assert.equal(result.status, 0, `${command}: ${result.stderr}`);
-    assert.deepEqual(JSON.parse(result.stdout), {
+    const forwarded = JSON.parse(result.stdout);
+    forwarded.args[1] = resolve(forwarded.args[1]);
+    assert.deepEqual(forwarded, {
       args: ['--dir', root, ...args, '--example', 'value with spaces'],
       electronMode: command === 'start' ? null : '1',
     });

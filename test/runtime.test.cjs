@@ -34,7 +34,7 @@ test('control identity survives host restarts and differs across app data roots'
   const second = fixture(t);
   assert.equal(getControlToken(first), getControlToken(first));
   assert.notEqual(getControlToken(first), getControlToken(second));
-  assert.equal(require('node:fs').statSync(join(first, 'auth-secret')).mode & 0o777, 0o600);
+  require('./platform-file-privacy.cjs').assertPrivateFile(join(first, 'auth-secret'));
   const secret = require('node:fs').readFileSync(join(first, 'auth-secret'), 'utf8');
   assert.equal(getControlToken(first), require('node:crypto').createHmac('sha256', secret).update('ccg-auth').digest('hex'));
 });
@@ -65,7 +65,10 @@ test('launcher reads split readiness, encodes project, and terminates owned chil
   assert.equal(url.searchParams.has('pair'), true);
   assert.equal(url.href.includes(backend.token), false);
   await backend.stop();
-  assert.equal(child.exitCode, 0);
+  if (process.platform === 'win32') {
+    assert.equal(child.signalCode, 'SIGTERM');
+    assert.throws(() => process.kill(child.pid, 0));
+  } else assert.equal(child.exitCode, 0);
   assert.equal(backend.child, null);
   assert.equal(await backend.start(), 12345);
   assert.notEqual(backend.child, child);

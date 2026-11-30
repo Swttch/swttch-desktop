@@ -37,7 +37,8 @@
     "@tauri-apps/cli": "^2",
     "better-sqlite3": "13.0.3",
     "drizzle-orm": "0.45.4",
-    "node-pty": "1.1.0"
+    "node-pty": "1.1.0",
+    "@dnd-kit/abstract": "0.5.0"
   },
   "scripts": {
     "preinstall": "node scripts/check-package-manager.cjs",
@@ -50,7 +51,7 @@
     "prebuild": "node scripts/build-source-reader.cjs",
     "build": "node scripts/check-syntax.mjs && tsc --project renderer/tsconfig.json && vite build --config renderer/vite.config.mjs",
     "runtime:build": "bash ../../scripts/build.sh be-build && bash ../../scripts/build.sh wv-build",
-    "pretest": "node scripts/build-source-reader.cjs",
+    "pretest": "pnpm run build",
     "test": "node --test test/*.test.cjs",
     "serve": "cargo run --manifest-path src-tauri/Cargo.toml --bin swttch-desktop-host",
     "host:build": "cargo build --manifest-path src-tauri/Cargo.toml --bin swttch-desktop-host",

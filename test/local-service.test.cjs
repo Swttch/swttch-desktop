@@ -105,7 +105,7 @@ async function setup(t, allowedOrigins = [], registerProject = true, sourceConfi
     for (const socket of sockets) socket.destroy();
     server.closeAllConnections(); upstream.closeAllConnections();
     await Promise.all([new Promise(resolve => server.close(resolve)), new Promise(resolve => upstream.close(resolve))]);
-    rmSync(home, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   });
   const base = `http://127.0.0.1:${server.address().port}`;
   async function client() {
@@ -710,11 +710,12 @@ test('settings notifications detect writes from a second backend connection on t
   await reader.read();
   const { openStore } = require('../src/store.cjs');
   const second = openStore(home);
-  t.after(() => second.close());
+
   second.settings.patch({ sidebar: { width: 333 } });
   let timeout;
   const packet = await Promise.race([reader.read(), new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error('No cross-backend settings notification')), 1500); })]).finally(() => clearTimeout(timeout));
   assert.equal(JSON.parse(new TextDecoder().decode(packet.value).split('data: ')[1].split('\n')[0]).settings.values.sidebar.width, 333);
+  second.close();
   await reader.cancel();
 });
 

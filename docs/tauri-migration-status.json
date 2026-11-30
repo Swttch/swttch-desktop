@@ -1,6 +1,6 @@
 {
   "referenceCommit": "e69dfb0",
-  "note": "Verified entries identify their actual shared-code or Rust boundary evidence; they do not imply unobserved platform behavior. Native OS drop, Windows and Linux workflows remain pending. The single reference test default change is explicitly reviewed below.",
+  "note": "Verified entries identify their actual shared-code or Rust boundary evidence; they do not imply unobserved platform behavior. Native OS drop, Windows and Linux workflows remain pending. The single reference test default change is explicitly reviewed below. On 2026-12-01 five reference suites received explicit Windows fixture/OS-semantics corrections after real runner failures; previous hashes and reasons are retained per suite. POSIX checks remain in place, and Windows private-file tests inspect ACLs instead of meaningless mode bits.",
   "api": {
     "SETTINGS_PACKAGES": {
       "path": "/desktop-api/settings-packages",
@@ -624,8 +624,13 @@
         "test/contracts/native-launcher.test.cjs",
         "test/contracts/browser-dev.test.cjs"
       ],
-      "sha256": "5ce8a4840f1dde8ac28c70c9c076289306b64077dfb19070ee23d7dec569376b",
-      "assessment": "Rust black-box coverage of the suite boundary; original reference scenarios also retained and executed."
+      "sha256": "3db0076c0c1223aefb6ef447c050c1ca364f1c923c943d4f23b0cd4512a1de78",
+      "assessment": "Original behavioral scenarios retained with explicitly reviewed Windows fixture and filesystem semantics; no scenario removed.",
+      "previousSha256": "5ce8a4840f1dde8ac28c70c9c076289306b64077dfb19070ee23d7dec569376b",
+      "platformReview": {
+        "date": "2026-12-01",
+        "reason": "Normalize Windows and Git Bash directory separators before comparing the same forwarded path and arguments."
+      }
     },
     "built-route-assets.test.cjs": {
       "status": "verified",
@@ -750,8 +755,13 @@
         "test/contracts/events.test.cjs",
         "test/contracts/terminal.test.cjs"
       ],
-      "sha256": "a695011d276849cba702fc2065c3ce0d783317c2df04aa16100c87ac20e56fcd",
-      "assessment": "Rust black-box coverage of the suite boundary; original reference scenarios also retained and executed."
+      "sha256": "6609b6f5c5bd1068ddc5580aeda643dde10937ba7ca8f15010afe1df1c1783bc",
+      "assessment": "Original behavioral scenarios retained with explicitly reviewed Windows fixture and filesystem semantics; no scenario removed.",
+      "previousSha256": "a695011d276849cba702fc2065c3ce0d783317c2df04aa16100c87ac20e56fcd",
+      "platformReview": {
+        "date": "2026-12-01",
+        "reason": "Close the second SQLite handle before fixture deletion; retry transient Windows process directory locks after terminal shutdown."
+      }
     },
     "member-accounts.test.cjs": {
       "status": "verified",
@@ -821,8 +831,13 @@
         "test/contracts/recovery.test.cjs",
         "test/contracts/remaining-api.test.cjs"
       ],
-      "sha256": "403581e14f3015eb4370d879f2f6520d63d55cf70318142eee31655bb1aa55fa",
-      "assessment": "Rust black-box coverage of the suite boundary; original reference scenarios also retained and executed."
+      "sha256": "c78669f405bf97d24b857f8437d5a96108c763b0cd9443f127e5e238059de775",
+      "assessment": "Original behavioral scenarios retained with explicitly reviewed Windows fixture and filesystem semantics; no scenario removed.",
+      "previousSha256": "403581e14f3015eb4370d879f2f6520d63d55cf70318142eee31655bb1aa55fa",
+      "platformReview": {
+        "date": "2026-12-01",
+        "reason": "Close the auxiliary SQLite connection before the earlier fixture cleanup hook runs on Windows."
+      }
     },
     "project-order.test.cjs": {
       "status": "verified",
@@ -900,8 +915,13 @@
         "test/contracts/new-session-save.test.cjs",
         "test/contracts/stream-shutdown.test.cjs"
       ],
-      "sha256": "f7afd80ed571094d830ae6dd1abc80bfcde18d9f8e382c0bd49aa7470d3883e7",
-      "assessment": "Rust black-box coverage of the suite boundary; original reference scenarios also retained and executed."
+      "sha256": "bdefbb1c5cdbec6f9a81eb32e1029b09b66613666d7b8a855537d7008566842e",
+      "assessment": "Original behavioral scenarios retained with explicitly reviewed Windows fixture and filesystem semantics; no scenario removed.",
+      "previousSha256": "f7afd80ed571094d830ae6dd1abc80bfcde18d9f8e382c0bd49aa7470d3883e7",
+      "platformReview": {
+        "date": "2026-12-01",
+        "reason": "Keep POSIX 0600 and graceful exit assertions; Windows checks owner-private ACLs and the actual terminated owned PID instead of unsupported POSIX mode/exit semantics."
+      }
     },
     "session-list.test.cjs": {
       "status": "verified",
@@ -1057,8 +1077,13 @@
         "test/contracts/product.test.cjs",
         "test/contracts/restoration.test.cjs"
       ],
-      "sha256": "7530db7b01bcf5823237c6956c1f6b31819746c5b3395119402bb0ff71741855",
-      "assessment": "Rust black-box coverage of the suite boundary; original reference scenarios also retained and executed."
+      "sha256": "9224bd6105b590b4bbc26c6423cc40d03b6dfcb96a6b64daf91c861a05ae8ad0",
+      "assessment": "Original behavioral scenarios retained with explicitly reviewed Windows fixture and filesystem semantics; no scenario removed.",
+      "previousSha256": "7530db7b01bcf5823237c6956c1f6b31819746c5b3395119402bb0ff71741855",
+      "platformReview": {
+        "date": "2026-12-01",
+        "reason": "Keep POSIX 0600 assertion; Windows verifies current-user access and rejects Everyone, Authenticated Users and Users allow ACLs."
+      }
     }
   },
   "acceptance": {

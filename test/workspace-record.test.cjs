@@ -16,7 +16,7 @@ test("workspace records survive reopening and exclude transient credentials and 
   assert.deepEqual(createWorkspaceRecord(home).read(), saved);
   const file = readFileSync(join(home, "workspace.json"), "utf8");
   assert.equal(file.includes("SECRET"), false); assert.equal(file.includes("private-process"), false);
-  assert.equal(statSync(join(home, "workspace.json")).mode & 0o777, 0o600);
+  require("./platform-file-privacy.cjs").assertPrivateFile(join(home, "workspace.json"));
   assert.equal(saved.layout.tabs[0].customTitle, "Mine");
   assert.throws(() => store.write(snapshot(), 0), /conflict/i);
   assert.deepEqual(store.read(), saved);

@@ -117,12 +117,13 @@ test('nullable parent FK infers closest paths once, preserves explicit relations
   assert.equal(readFileSync(file, 'utf8'), original);
   store.close();
   const connection = openDatabase(home);
-  t.after(connection.close);
+
   const project = connection.db.query.projects.findFirst({ where: eq(projects.id, 11), with: { parent: true, children: true } }).sync();
   assert.equal(project.parent, null); assert.ok(project.children.some(row => row.id === 12));
   assert.throws(() => connection.db.update(projects).set({ projectId: 999 }).where(eq(projects.id, 12)).run(), /FOREIGN KEY/);
   connection.db.delete(projects).where(eq(projects.id, 11)).run();
   assert.equal(connection.db.select().from(projects).where(eq(projects.id, 12)).get().projectId, null);
+  connection.close();
 });
 
 test('version 4 upgrade connects closest ancestors and keeps manual null after reopening', t => {
