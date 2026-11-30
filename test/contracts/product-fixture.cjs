@@ -3,7 +3,7 @@ const { mkdtempSync, mkdirSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { WebSocketServer } = require('../../../../backend/node_modules/ws');
-const { startCandidate } = require('./host-fixture.cjs');
+const { startCandidate, stopCandidate } = require('./host-fixture.cjs');
 const { getControlToken } = require('../../src/launcher-auth.cjs');
 
 async function startProduct(t, engine, options = {}) {
@@ -123,9 +123,7 @@ async function startProduct(t, engine, options = {}) {
   async function stopHost() {
     if (host) { await host.stop(); host = null; } if (store) { store.close(); store = null; }
     if (candidate && candidate.exitCode === null && candidate.signalCode === null) {
-      const child = candidate; const ended = new Promise(resolve => child.once('exit', resolve));
-      child.kill('SIGTERM'); const timer = setTimeout(() => child.kill('SIGKILL'), 4000);
-      try { await ended; } finally { clearTimeout(timer); }
+      await stopCandidate(candidate);
     }
   }
   t.after(async () => {
@@ -133,7 +131,7 @@ async function startProduct(t, engine, options = {}) {
     for (const socket of sockets.clients) socket.terminate();
     sockets.close(); backend.closeAllConnections(); central.closeAllConnections();
     await Promise.all([new Promise(r => backend.close(r)), new Promise(r => central.close(r))]);
-    rmSync(home, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   });
   await startEngine();
   let cookie, csrf;

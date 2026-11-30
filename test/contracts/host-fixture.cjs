@@ -1,9 +1,21 @@
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const { createInterface } = require('node:readline');
 const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join, resolve } = require('node:path');
 const { once } = require('node:events');
+
+async function stopCandidate(child) {
+  if (!child || !child.pid || child.exitCode !== null || child.signalCode !== null) return;
+  const ended = once(child, 'exit');
+  const timer = setTimeout(() => child.kill('SIGKILL'), 5000); timer.unref();
+  try {
+    if (process.platform === 'win32') {
+      spawnSync(join(process.env.SystemRoot || 'C:\\Windows', 'System32/taskkill.exe'), ['/PID', String(child.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
+    } else child.kill('SIGTERM');
+    await ended;
+  } finally { clearTimeout(timer); }
+}
 
 async function startReference(t) {
   const home = mkdtempSync(join(tmpdir(), 'swttch-node-contract-'));
@@ -32,9 +44,7 @@ async function startCandidate(t, options = {}) {
   child.stderr.on('data', chunk => { stderr += chunk; });
   t.after(async () => {
     if (child.exitCode !== null || child.signalCode !== null || startupError) return;
-    const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
-    child.kill('SIGTERM');
-    try { await exited; } finally { clearTimeout(timer); if (!options.home) rmSync(home, { recursive: true, force: true }); }
+    try { await stopCandidate(child); } finally { if (!options.home) rmSync(home, { recursive: true, force: true }); }
   });
   const lines = createInterface({ input: child.stdout });
   return new Promise((resolveBase, reject) => {
@@ -48,4 +58,4 @@ async function startCandidate(t, options = {}) {
   });
 }
 
-module.exports = { startReference, startCandidate };
+module.exports = { startReference, startCandidate, stopCandidate };

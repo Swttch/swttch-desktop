@@ -1,3 +1,4 @@
+const { writeNodeExecutable } = require('./executable-fixture.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { writeFileSync, readFileSync, existsSync } = require('node:fs');
@@ -9,7 +10,7 @@ test('Rust handles native chat file selection without pausing unrelated WebSocke
   const env = {};
   const app = await startProduct(t, 'rust', { env, seed(home, project) {
     const helper = join(home, 'native-helper'); env.SWTTCH_NATIVE_HELPER = helper;
-    writeFileSync(helper, `#!${process.execPath}
+    env.SWTTCH_NATIVE_HELPER = writeNodeExecutable(helper, `#!${process.execPath}
 require('node:fs').writeFileSync(${JSON.stringify(join(home, 'file-picker-args.json'))},JSON.stringify(process.argv.slice(2)));
 setTimeout(()=>console.log(JSON.stringify([${JSON.stringify(join(project,'attachment.txt'))}])),400);
 `, { mode: 0o755 });
@@ -36,7 +37,7 @@ test('an existing chat cannot open a native picker after member logout', { timeo
   const env = {};
   const app = await startProduct(t, 'rust', { env, seed(home) {
     env.SWTTCH_NATIVE_HELPER = join(home, 'native-helper');
-    writeFileSync(env.SWTTCH_NATIVE_HELPER, `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(join(home,'opened'))},'yes'); console.log('[]');`, { mode: 0o755 });
+    env.SWTTCH_NATIVE_HELPER = writeNodeExecutable(env.SWTTCH_NATIVE_HELPER, `#!${process.execPath}\nrequire('node:fs').writeFileSync(${JSON.stringify(join(home,'opened'))},'yes'); console.log('[]');`, { mode: 0o755 });
   } });
   await app.bootstrap(); await app.login();
   const socket = app.websocket('/ws?env=BROWSER'); t.after(() => socket.terminate()); await once(socket,'open');

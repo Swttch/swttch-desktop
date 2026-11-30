@@ -1,3 +1,4 @@
+const { writeNodeExecutable } = require('./executable-fixture.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { mkdirSync, writeFileSync, readFileSync } = require('node:fs');
@@ -8,7 +9,7 @@ for (const engine of ['node', 'rust']) test(`${engine}: CLI rename answers termi
   const env = {};
   const app = await startProduct(t, engine, { env, seed(home, project) {
     const executable = join(home, 'rename-cli'); env.SWTTCH_CLAUDE_BIN = executable;
-    writeFileSync(executable, `#!${process.execPath}
+    env.SWTTCH_CLAUDE_BIN = writeNodeExecutable(executable, `#!${process.execPath}
 const fs=require('node:fs'), path=require('node:path');
 const args=process.argv.slice(2), uid=args[args.indexOf('--resume')+1], title=args[args.indexOf('--name')+1];
 fs.writeFileSync(${JSON.stringify(join(home, 'rename-args.json'))},JSON.stringify(args));

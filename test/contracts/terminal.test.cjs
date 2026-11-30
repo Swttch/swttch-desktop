@@ -12,7 +12,7 @@ for (const engine of ['node', 'rust']) test(`${engine}: real PTY ownership, repl
   assert.equal((await app.api(terminal, 'PATCH', { cols: 100, rows: 30 })).status, 204);
   assert.equal((await app.api(terminal)).body.cols, 100);
   assert.equal((await app.api(terminal, 'PATCH', { cols: 1, rows: 30 })).status, 400);
-  assert.equal((await app.api(terminal + '/input', 'POST', { data: "printf '\\nRUST_PTY_한글_OK\\n'; exit\r" })).status, 204);
+  assert.equal((await app.api(terminal + '/input', 'POST', { data: process.platform === 'win32' ? "echo RUST_PTY_한글_OK & exit\r" : "printf '\\nRUST_PTY_한글_OK\\n'; exit\r" })).status, 204);
   const controller = new AbortController(); t.after(() => controller.abort());
   const events = await app.raw(terminal + '/events', { signal: controller.signal });
   assert.equal(events.status, 200);

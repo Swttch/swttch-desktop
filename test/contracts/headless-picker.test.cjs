@@ -1,3 +1,4 @@
+const { writeNodeExecutable } = require('./executable-fixture.cjs');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { writeFileSync, readFileSync, existsSync } = require('node:fs');
@@ -8,7 +9,7 @@ test('headless Rust folder selection uses an isolated native helper and retains 
   const env = {};
   const app = await startProduct(t, 'rust', { env, seed(home, project) {
     const helper = join(home, 'native-helper'); env.SWTTCH_NATIVE_HELPER = helper;
-    writeFileSync(helper, `#!${process.execPath}
+    env.SWTTCH_NATIVE_HELPER = writeNodeExecutable(helper, `#!${process.execPath}
 require('node:fs').writeFileSync(${JSON.stringify(join(home, 'picker-args.json'))}, JSON.stringify(process.argv.slice(2)));
 console.log(JSON.stringify(${JSON.stringify(project)}));
 `, { mode: 0o755 });
@@ -25,7 +26,7 @@ test('a pending native picker is cancelled when its Rust host stops', { timeout:
   const env = {};
   const app = await startProduct(t, 'rust', { env, seed(home) {
     const helper = join(home, 'native-helper'); env.SWTTCH_NATIVE_HELPER = helper;
-    writeFileSync(helper, `#!${process.execPath}
+    env.SWTTCH_NATIVE_HELPER = writeNodeExecutable(helper, `#!${process.execPath}
 require('node:fs').writeFileSync(${JSON.stringify(join(home, 'picker-open'))}, 'ready');
 setTimeout(()=>console.log('null'),3000);
 `, { mode: 0o755 });

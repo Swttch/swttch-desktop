@@ -1,3 +1,4 @@
+const { stopCandidate } = require('./host-fixture.cjs');
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
@@ -12,9 +13,7 @@ test("browser development serves Vite through the real Rust API", { timeout: 200
   let output = ""; child.stderr.on("data", chunk => { output += chunk; });
   t.after(async () => {
     if (child.exitCode === null && child.signalCode === null) {
-      const ended = new Promise(resolve => child.once("exit", resolve)); child.kill("SIGTERM");
-      const timeout = setTimeout(() => child.kill("SIGKILL"), 5000);
-      try { await ended; } finally { clearTimeout(timeout); }
+      await stopCandidate(child);
     }
     rmSync(home, { recursive: true, force: true });
   });
