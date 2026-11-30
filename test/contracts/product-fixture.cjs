@@ -94,10 +94,21 @@ async function startProduct(t, engine, options = {}) {
     Object.assign(process.env, environment);
     t.after(() => { for (const [key, value] of Object.entries(previous)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
   }
-  let base, host, store, candidate;
+  let base, host, store, candidate, referenceProcess;
   async function startEngine() {
   const commandStart = commands.length;
-  if (engine === 'node') {
+  if (engine === 'node' && options.isolatedReference) {
+    referenceProcess = require('node:child_process').fork(join(__dirname,'reference-product-process.cjs'), [], {
+      env:{...process.env,...environment,CLAUDE_CONFIG_DIR:join(home,'claude')}, stdio:['ignore','ignore','inherit','ipc'],
+    });
+    base = await new Promise((resolveBase,reject)=>{
+      const timer=setTimeout(()=>reject(new Error('Reference process startup timeout')),10000);
+      referenceProcess.once('error',error=>{clearTimeout(timer);reject(error);});
+      referenceProcess.once('exit',code=>{clearTimeout(timer);reject(new Error('Reference process exited '+code));});
+      referenceProcess.once('message',message=>{clearTimeout(timer);resolveBase(message.base);});
+      referenceProcess.send({home,config,token,backendPort:backend.address().port,memberURL});
+    });
+  } else if (engine === 'node') {
     const previousConfig = process.env.CLAUDE_CONFIG_DIR;
     process.env.CLAUDE_CONFIG_DIR = join(home, 'claude');
     t.after(() => { if (previousConfig === undefined) delete process.env.CLAUDE_CONFIG_DIR; else process.env.CLAUDE_CONFIG_DIR = previousConfig; });
@@ -121,6 +132,13 @@ async function startProduct(t, engine, options = {}) {
   }
   }
   async function stopHost() {
+    if(referenceProcess && referenceProcess.exitCode===null){
+      const ended=require('node:events').once(referenceProcess,'exit');
+      const timer=setTimeout(()=>referenceProcess.kill('SIGKILL'),5000);timer.unref();
+      referenceProcess.send({stop:true});
+      try { const [code]=await ended;require('node:assert/strict').equal(code,0,'reference executable must finish graceful shutdown'); }
+      finally { clearTimeout(timer); }
+    }
     if (host) { await host.stop(); host = null; } if (store) { store.close(); store = null; }
     if (candidate && candidate.exitCode === null && candidate.signalCode === null) {
       await stopCandidate(candidate);

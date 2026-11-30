@@ -7,7 +7,7 @@ const { startProduct } = require('./product-fixture.cjs');
 
 for (const engine of ['node', 'rust']) test(`${engine}: CLI rename answers terminal probes and observes original metadata`, { timeout: 12000 }, async t => {
   const env = {};
-  const app = await startProduct(t, engine, { env, seed(home, project) {
+  const app = await startProduct(t, engine, { env, isolatedReference:true, seed(home, project) {
     const executable = join(home, 'rename-cli'); env.SWTTCH_CLAUDE_BIN = executable;
     env.SWTTCH_CLAUDE_BIN = writeNodeExecutable(executable, `#!${process.execPath}
 const fs=require('node:fs'), path=require('node:path');

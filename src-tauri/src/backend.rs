@@ -128,11 +128,20 @@ impl Backend {
         result
     }
     async fn start_inner(self: &Arc<Self>, generation: u64) -> Result<()> {
-        let url = format!("http://127.0.0.1:{}/version", self.target_port);
-        match Self::client().get(&url).send().await {
-            Ok(_) => return self.verify().await,
-            Err(error) if error.is_connect() => {}
-            Err(_) => bail!("고정 웹뷰 포트의 백엔드 상태를 확인하지 못했습니다."),
+        // Windows may defer ECONNREFUSED beyond the short HTTP response deadline.
+        // Probe the socket separately: an occupied but unresponsive port is never replaced.
+        match tokio::time::timeout(
+            Duration::from_secs(4),
+            tokio::net::TcpStream::connect((std::net::Ipv4Addr::LOCALHOST, self.target_port)),
+        )
+        .await
+        {
+            Ok(Ok(stream)) => {
+                drop(stream);
+                return self.verify().await;
+            }
+            Ok(Err(error)) if error.kind() == std::io::ErrorKind::ConnectionRefused => {}
+            _ => bail!("고정 웹뷰 포트의 백엔드 상태를 확인하지 못했습니다."),
         }
         if self.state.lock().await.child.is_some() {
             bail!("실행 중인 채팅 서버에 연결하지 못했습니다. 잠시 후 다시 연결해 주세요.");
