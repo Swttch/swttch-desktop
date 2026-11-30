@@ -21,7 +21,7 @@ if (process.platform === 'darwin') {
   const files = readdirSync(join(bundle, format)).filter(name => name.endsWith(format === 'deb' ? '.deb' : '.exe'));
   if (files.length !== 1) throw new Error('Expected exactly one production installer');
   filename = files[0]; copyFileSync(join(bundle, format, filename), join(output, filename));
-  minimumOS = format === 'deb' ? 'Linux · WebKitGTK 4.1' : 'Windows 10 or later';
+  minimumOS = format === 'deb' ? 'Ubuntu 24.04 or later · WebKitGTK 4.1' : 'Windows 10 or later';
   label = format === 'deb' ? `Linux · ${process.arch}` : `Windows · ${process.arch}`;
 }
 const bytes = readFileSync(join(output, filename));
