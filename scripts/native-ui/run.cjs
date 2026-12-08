@@ -91,6 +91,8 @@ async function main(){
  await sleep(2500);for(const label of ['Close','Close','Close','Decline','Dismiss']){await optionalButton(label);await sleep(250);}
  await snapshot('07-chat-ready');
  const composer='[contenteditable]:not([contenteditable=false])';
+ await until(async()=>{for(const label of ['Close','Decline','Dismiss']){try{await optionalButton(label);}catch(error){if(!/click intercepted|stale element/.test(error.message))throw error;}}return evaluate('return !!document.querySelector(arguments[0])',[composer]);},'enabled chat composer after startup notices',60000);
+ await snapshot('07b-enabled-composer');
  await click(composer);await keys(composer,'NATIVE_FULL_FLOW\uE007');
  await until(()=>evaluate('return document.body.innerText.includes("NATIVE_FULL_FLOW_OK")'),'real CLI streaming response',90000);
  record('official-cli-streaming-through-ui');await snapshot('08-chat-response');
