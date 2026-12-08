@@ -11,9 +11,9 @@ if action == 'choose-folder':
         time.sleep(.2)
     else: raise RuntimeError('Native folder dialog not found')
     subprocess.run(['xclip','-selection','clipboard'], input=sys.argv[2].encode(),check=True)
-    run('xdotool','key','ctrl+l');time.sleep(.2)
-    run('xdotool','key','ctrl+v');run('xdotool','key','Return');time.sleep(.6)
-    run('xdotool','key','Return')
+    run('xdotool','key','ctrl+l');run('xdotool','key','ctrl+a');time.sleep(.2)
+    run('xdotool','key','ctrl+v');run('xdotool','key','Return');time.sleep(3)
+    run('xdotool','key','alt+s');time.sleep(.5)
 elif action in ('close-no','close-yes'):
     windows=run('xdotool','search','--onlyvisible','--name','^Swttch$').splitlines()
     run('xdotool','windowactivate','--sync',windows[0]);run('xdotool','key','alt+F4');time.sleep(1)
