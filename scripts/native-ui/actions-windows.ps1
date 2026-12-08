@@ -19,7 +19,7 @@ if($Action -eq 'choose-folder'){
  Start-Sleep -Milliseconds 300
  [System.Windows.Forms.Clipboard]::SetText($Text)
  [System.Windows.Forms.SendKeys]::SendWait('^l');Start-Sleep -Milliseconds 100
- [System.Windows.Forms.SendKeys]::SendWait('^v');[System.Windows.Forms.SendKeys]::SendWait('{ENTER}');Start-Sleep -Milliseconds 500
+ [System.Windows.Forms.SendKeys]::SendWait('^v');Start-Sleep -Milliseconds 400;[System.Windows.Forms.SendKeys]::SendWait('{ENTER}');Start-Sleep -Milliseconds 500
 }
 $wanted=if($Action -eq 'close-no'){'^No$|아니요'}elseif($Action -eq 'close-yes'){'^Yes$|예'}else{'^Select Folder$|^Select$|^Open$|폴더 선택'}
 $deadline=(Get-Date).AddSeconds(10)

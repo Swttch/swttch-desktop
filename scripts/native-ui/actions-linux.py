@@ -7,13 +7,14 @@ if action == 'choose-folder':
     while time.time()<deadline:
         found=subprocess.run(['xdotool','search','--onlyvisible','--name','프로젝트|Select.*Folder|Open.*Folder'],capture_output=True,text=True)
         if found.returncode==0:
-            run('xdotool','windowactivate','--sync',found.stdout.splitlines()[-1]);break
+            picker=found.stdout.splitlines()[-1];run('xdotool','windowactivate','--sync',picker);break
         time.sleep(.2)
     else: raise RuntimeError('Native folder dialog not found')
     subprocess.run(['xclip','-selection','clipboard'], input=sys.argv[2].encode(),check=True)
     run('xdotool','key','ctrl+l');run('xdotool','key','ctrl+a');time.sleep(.2)
-    run('xdotool','key','ctrl+v');run('xdotool','key','Return');time.sleep(3)
-    run('xdotool','key','alt+s');time.sleep(.5)
+    run('xdotool','key','ctrl+v');time.sleep(.4);run('xdotool','key','Return');time.sleep(3)
+    geometry=dict(line.split('=',1) for line in run('xdotool','getwindowgeometry','--shell',picker).splitlines() if '=' in line)
+    run('xdotool','mousemove','--window',picker,str(int(geometry['WIDTH'])-50),str(int(geometry['HEIGHT'])-26));run('xdotool','click','1');time.sleep(.5)
 elif action in ('close-no','close-yes'):
     windows=run('xdotool','search','--onlyvisible','--name','^Swttch$').splitlines()
     run('xdotool','windowactivate','--sync',windows[0]);run('xdotool','key','alt+F4');time.sleep(1)
