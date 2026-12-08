@@ -13,6 +13,7 @@ public class NativeDropSource {
  [DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr h);
  [DllImport("user32.dll")]static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
  [DllImport("user32.dll")]static extern bool ClientToScreen(IntPtr h,ref Point p);
+ static void Capture(string file){var b=Screen.PrimaryScreen.Bounds;using(var image=new Bitmap(b.Width,b.Height)){using(var graphics=Graphics.FromImage(image)){graphics.CopyFromScreen(b.Location,Point.Empty,b.Size);}image.Save(file,System.Drawing.Imaging.ImageFormat.Png);}}
  public static void Run(string[] paths,int x,int y,int pid,string result){
   var origin=new Point(0,0);bool found=false;
   EnumWindows((h,p)=>{var s=new StringBuilder(512);var c=new StringBuilder(128);GetWindowText(h,s,512);GetClassName(h,c,128);uint owner;GetWindowThreadProcessId(h,out owner);if(owner==pid&&IsWindowVisible(h)&&s.ToString()=="Swttch"&&c.ToString()!="#32770"){ClientToScreen(h,ref origin);found=true;return false;}return true;},IntPtr.Zero);
@@ -20,9 +21,9 @@ public class NativeDropSource {
   x+=origin.X;y+=origin.Y;File.WriteAllText(result+".source", "target="+x+","+y+" origin="+origin.X+","+origin.Y+" pid="+pid);
   var form=new Form{Text="Swttch OS Drop Source",StartPosition=FormStartPosition.Manual,Location=new Point(20,40),Size=new Size(200,120),TopMost=true};
   var button=new Button{Dock=DockStyle.Fill,Text="Native file source"};form.Controls.Add(button);bool dragging=false;
-  button.MouseDown+=(sender,args)=>{if(args.Button!=MouseButtons.Left||dragging)return;dragging=true;File.AppendAllText(result+".source"," begin-drag");var data=new DataObject(DataFormats.FileDrop,paths);var effect=button.DoDragDrop(data,DragDropEffects.Copy);File.WriteAllText(result,"{\"protocol\":\"OLE IDataObject/FileDrop\",\"effect\":\""+effect+"\",\"targetX\":"+x+",\"targetY\":"+y+"}");form.Close();};
-  form.Shown+=(sender,args)=>{form.Activate();form.BringToFront();var start=button.PointToScreen(new Point(80,50));File.AppendAllText(result+".source"," source="+start.X+","+start.Y);Task.Run(async()=>{await Task.Delay(500);SetCursorPos(start.X,start.Y);mouse_event(2,0,0,0,UIntPtr.Zero);await Task.Delay(200);SetCursorPos(start.X+20,start.Y+10);await Task.Delay(300);for(int i=1;i<=20;i++){SetCursorPos(start.X+20+(x-start.X-20)*i/20,start.Y+10+(y-start.Y-10)*i/20);await Task.Delay(25);}await Task.Delay(300);mouse_event(4,0,0,0,UIntPtr.Zero);});};
-  var timer=new Timer{Interval=12000};timer.Tick+=(sender,args)=>{File.AppendAllText(result+".source"," timeout dragging="+dragging+" buttons="+Control.MouseButtons);mouse_event(4,0,0,0,UIntPtr.Zero);form.Close();};timer.Start();Application.Run(form);
+  button.MouseDown+=(sender,args)=>{if(args.Button!=MouseButtons.Left||dragging)return;dragging=true;File.AppendAllText(result+".source"," begin-drag");var data=new DataObject(DataFormats.FileDrop,paths);var effect=button.DoDragDrop(data,DragDropEffects.Copy);File.WriteAllText(result,"{\"protocol\":\"OLE IDataObject/FileDrop\",\"effect\":\""+effect+"\",\"targetX\":"+x+",\"targetY\":"+y+"}");button.Capture=false;form.BeginInvoke((Action)(()=>form.Close()));};
+  form.Shown+=(sender,args)=>{form.Activate();form.BringToFront();var start=button.PointToScreen(new Point(80,50));File.AppendAllText(result+".source"," source="+start.X+","+start.Y);Task.Run(async()=>{await Task.Delay(500);Capture(result+".before.png");SetCursorPos(start.X,start.Y);mouse_event(2,0,0,0,UIntPtr.Zero);await Task.Delay(200);SetCursorPos(start.X+20,start.Y+10);await Task.Delay(300);for(int i=1;i<=20;i++){SetCursorPos(start.X+20+(x-start.X-20)*i/20,start.Y+10+(y-start.Y-10)*i/20);await Task.Delay(25);}await Task.Delay(300);mouse_event(4,0,0,0,UIntPtr.Zero);});};
+  var timer=new Timer{Interval=12000};timer.Tick+=(sender,args)=>{Capture(result+".timeout.png");File.AppendAllText(result+".source"," timeout dragging="+dragging+" buttons="+Control.MouseButtons);mouse_event(4,0,0,0,UIntPtr.Zero);form.Close();};timer.Start();Application.Run(form);
  }
 }
 '@
