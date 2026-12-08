@@ -16,6 +16,7 @@ async function snapshot(name){if(!session)return;try{const image=await command('
 function record(name,details={}){steps.push({name,passed:true,...details});fs.writeFileSync(path.join(evidence,'results.json'),JSON.stringify({platform:process.platform,release:process.env.NATIVE_UI_RELEASE,steps},null,2));console.log('NATIVE_UI_PASS '+name);}
 async function nativeDrop(paths,selector){
  await element(selector);
+ await evaluate(`if(!window.__nativeDropWrapped){const original=window.__swttchNativeDrop;window.__nativeDropCalls=[];window.__swttchNativeDrop=function(entries,position){const row={entries,position,hit:document.elementFromPoint(position.x,position.y)?.outerHTML.slice(0,300),modal:!!document.querySelector('dialog[open][aria-labelledby="project-dialog-title"]')};window.__nativeDropCalls.push(row);try{return original(entries,position);}catch(e){row.error=String(e);throw e;}};window.__nativeDropWrapped=true;}`);
  const point=await evaluate('const e=document.querySelector(arguments[0]);if(!e)throw Error("Missing drop target");const r=e.getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),screenX:window.screenX,screenY:window.screenY,outerH:outerHeight,innerH:innerHeight,outerW:outerWidth,innerW:innerWidth,dpr:devicePixelRatio}',[selector]);
  const request=path.join(evidence,'drop-'+steps.length+'.json'),result=request+'.result';
  fs.writeFileSync(request+'.bridge',JSON.stringify(await evaluate('return {hit:document.elementFromPoint(arguments[0],arguments[1])?.outerHTML.slice(0,500),bridge:typeof window.__swttchNativeDrop,frames:[...document.querySelectorAll("iframe")].map(f=>({url:f.src,socket:String(f.contentWindow.WebSocket),events:f.contentWindow.__nativeObserved||[]}))}',[point.x,point.y]),null,2));
@@ -23,7 +24,7 @@ async function nativeDrop(paths,selector){
  fs.writeFileSync(request,JSON.stringify({...point,paths,screenX:Math.round(point.screenX+point.x+(point.outerW-point.innerW)/2),screenY:Math.round(point.screenY+point.y+point.outerH-point.innerH-(point.outerW-point.innerW)/2)}));
  if(isWindows)execFileSync('powershell.exe',['-NoProfile','-STA','-File',path.join(__dirname,'drop-windows.ps1'),'-RequestFile',request,'-ResultFile',result],{timeout:20000,stdio:'inherit'});
  else execFileSync('python3',[path.join(__dirname,'drop-linux.py'),request,result],{timeout:20000,stdio:'inherit'});
- fs.writeFileSync(request+'.after',JSON.stringify(await evaluate('return [...document.querySelectorAll("iframe")].map(f=>({events:f.contentWindow.__nativeObserved||[],socket:String(f.contentWindow.WebSocket)}))'),null,2));
+ fs.writeFileSync(request+'.after',JSON.stringify(await evaluate('return {calls:window.__nativeDropCalls,frames:[...document.querySelectorAll("iframe")].map(f=>({events:f.contentWindow.__nativeObserved||[],socket:String(f.contentWindow.WebSocket)}))}'),null,2));
  const outcome=JSON.parse(fs.readFileSync(result));assert.ok(isWindows?outcome.effect==='Copy':outcome.action!==0,JSON.stringify(outcome));
 }
 async function nativeAction(action,text=''){
