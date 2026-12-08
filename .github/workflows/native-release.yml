@@ -181,6 +181,8 @@ jobs:
           catch { $major=$version.Split('.')[0]; $version=(Invoke-RestMethod "https://msedgedriver.microsoft.com/LATEST_RELEASE_$($major)_WINDOWS").Trim(); Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile artifacts/webdriver.zip }
           Expand-Archive artifacts/webdriver.zip artifacts/webdriver -Force
           Set-Content artifacts/native-ui-evidence/webview-version.txt $runtime.VersionInfo.FileVersion
+      - name: Official Claude CLI for deterministic model endpoint
+        run: bash ./scripts/build.sh native-ui-cli
       - name: Linux installed native UI
         if: runner.os == 'Linux'
         run: dbus-run-session -- xvfb-run -a -s "-screen 0 1920x1080x24" bash -c 'openbox > artifacts/native-ui-evidence/openbox.log 2>&1 & bash ./scripts/build.sh native-ui'
