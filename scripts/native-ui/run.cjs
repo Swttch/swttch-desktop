@@ -1,7 +1,7 @@
 if(process.env.GITHUB_ACTIONS!=='true'||!['win32','linux'].includes(process.platform)){console.error('Native UI verification requires a disposable Windows/Linux GitHub runner');process.exit(1);}
 const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const http=require('node:http');const{spawn,execFileSync,spawnSync}=require('node:child_process');const{once}=require('node:events');
 const root=path.resolve(__dirname,'../..'),evidence=path.join(root,'artifacts/native-ui-evidence');fs.mkdirSync(evidence,{recursive:true});
-const home=fs.mkdtempSync(path.join(os.tmpdir(),'swttch-native-flow-')),steps=[];let driver,session,central,base,appChild,model,foreign;const isWindows=process.platform==='win32';
+const home=fs.mkdtempSync(path.join(os.tmpdir(),'swttch-native-flow-')),steps=[],failures=[];let driver,session,central,base,appChild,model,foreign;const isWindows=process.platform==='win32';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,timeout=30000){const end=Date.now()+timeout;let last;while(Date.now()<end){try{const value=await fn();if(value)return value;}catch(e){last=e;}await sleep(150);}throw new Error('Timed out: '+label+' '+(last?.message||''));}
 async function wd(method,route,body){const response=await fetch('http://127.0.0.1:9444'+route,{method,headers:{'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(method==='DELETE'?5000:90000)});const value=await response.json();if(!response.ok||value.value?.error)throw new Error(JSON.stringify(value));return value.value;}
@@ -84,9 +84,12 @@ async function main(){
  const attachment=path.join(project,'한글 attachment & space.txt');fs.writeFileSync(attachment,'native dropped attachment');
  const image=path.join(project,'native-image.png');fs.writeFileSync(image,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64'));
  for(const file of [attachment,project,image]){
-  await nativeDrop([file],'iframe');await frame();
-  await until(()=>evaluate('return document.body.innerText.includes(arguments[0])',[path.basename(file)]),'dropped attachment '+path.basename(file));
-  record('native-chat-drop',{path:file});await snapshot('09-attachment-'+steps.length);await frame(false);
+  try {
+   await nativeDrop([file],'iframe');await frame();
+   await until(()=>evaluate('return document.body.innerText.includes(arguments[0])',[path.basename(file)]),'dropped attachment '+path.basename(file),10000);
+   record('native-chat-drop',{path:file});await snapshot('09-attachment-'+steps.length);
+  }catch(error){failures.push({case:'native-chat-drop',path:file,error:error.message});await snapshot('09-drop-failed-'+path.basename(file));fs.writeFileSync(path.join(evidence,'case-failures.json'),JSON.stringify(failures,null,2));}
+  finally{await frame(false);}
  }
  await frame();await click(composer);await keys(composer,'NATIVE_TOOL_TEST\uE007');
  await until(async()=>{await optionalButton('Allow once');await optionalButton('Allow');await optionalButton('Yes');return fs.existsSync(path.join(project,'native-tool.txt'));},'native file tool permission and write',90000);
@@ -120,6 +123,7 @@ async function main(){
  foreign=spawn(path.join(resource,isWindows?'node.exe':'node'),[path.join(resource,'backend/backend.mjs')],{cwd:path.join(resource,'backend'),env:{...env,NODE_ENV:'production',JETBRAINS_MODE:'false',PORT:String(backendPort),CCG_BIND:'127.0.0.1',WEBVIEW_DIR:path.join(resource,'webview'),CCG_HOME:path.join(home,'data'),CCG_AUTH_TOKEN:token,CCG_DISABLE_IDLE_SHUTDOWN:'true'},stdio:['ignore',log,log]});
  await until(async()=>{const r=await fetch('http://127.0.0.1:'+backendPort+'/version');return r.ok;},'separately launched real backend',45000);await launch();await until(()=>evaluate('return document.body.innerText.includes("Connected locally")'),'native foreign-backend reuse',60000);record('native-reuses-separate-backend');
  await nativeAction('close-yes');await until(async()=>{try{await fetch(base,{signal:AbortSignal.timeout(500)});return false;}catch{return true;}},'foreign-backend app quit');assert.equal(foreign.exitCode,null);assert.equal((await fetch('http://127.0.0.1:'+backendPort+'/version')).status,200);record('native-quit-retains-separate-backend');
+ assert.equal(failures.length,0,JSON.stringify(failures));
  fs.writeFileSync(path.join(evidence,'complete.json'),JSON.stringify({complete:true,externalServices:'local deterministic member/model fixtures',steps:steps.length}));
 
 
