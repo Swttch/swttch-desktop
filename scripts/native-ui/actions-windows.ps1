@@ -1,6 +1,6 @@
 param([string]$Action,[string]$Text)
 if($env:GITHUB_ACTIONS -ne 'true'){throw 'Disposable runner required'}
-Add-Type -AssemblyName System.Windows.Forms,UIAutomationClient,UIAutomationTypes
+Add-Type -AssemblyName System.Windows.Forms,System.Drawing,UIAutomationClient,UIAutomationTypes
 Add-Type -TypeDefinition @'
 using System;using System.Text;using System.Runtime.InteropServices;
 public class NativeWindowActions{
@@ -8,17 +8,23 @@ public class NativeWindowActions{
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassName(IntPtr h,StringBuilder s,int n);
  [DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr h);
+ [DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr h);
+ [DllImport("user32.dll")]static extern bool ShowWindow(IntPtr h,int state);
+ public static void Focus(IntPtr h){ShowWindow(h,9);SetForegroundWindow(h);}
  [DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
  public static void Close(){EnumWindows((h,p)=>{var s=new StringBuilder(512);var c=new StringBuilder(128);GetWindowText(h,s,512);GetClassName(h,c,128);if(IsWindowVisible(h)&&s.ToString()=="Swttch"&&c.ToString()!="#32770"){PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);}
 }
 '@
-if($Action -eq 'cancel-picker'){[System.Windows.Forms.SendKeys]::SendWait('{ESC}');exit 0}
+function NativeDialogs { @([System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.ClassName -eq '#32770' }) }
+function SaveNativeSnapshot { $bounds=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds;$bitmap=New-Object System.Drawing.Bitmap($bounds.Width,$bounds.Height);$graphics=[System.Drawing.Graphics]::FromImage($bitmap);$graphics.CopyFromScreen($bounds.Location,[System.Drawing.Point]::Empty,$bounds.Size);$bitmap.Save((Join-Path (Get-Location) ("artifacts/native-ui-evidence/native-$Action.png")),[System.Drawing.Imaging.ImageFormat]::Png);$graphics.Dispose();$bitmap.Dispose() }
+if($Action -eq 'cancel-picker'){foreach($dialog in (NativeDialogs)){foreach($button in $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)){if($button.Current.ControlType -eq [System.Windows.Automation.ControlType]::Button -and $button.Current.Name -eq 'Cancel' -and $button.Current.IsEnabled){$button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke();exit 0}}};exit 0}
 if($Action -eq 'close-no' -or $Action -eq 'close-yes'){[NativeWindowActions]::Close()}
 if($Action -eq 'choose-folder'){
  $until=(Get-Date).AddSeconds(15)
  do { $dialogs=[System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition);$ready=@($dialogs | Where-Object { $_.Current.ClassName -eq "#32770" }).Count -gt 0;if(!$ready){Start-Sleep -Milliseconds 100} } while(!$ready -and (Get-Date) -lt $until)
  if(!$ready){throw "Native folder dialog not found"}
- Start-Sleep -Milliseconds 300
+ $dialog=(NativeDialogs)[0];[NativeWindowActions]::Focus([IntPtr]$dialog.Current.NativeWindowHandle);$dialog.SetFocus();Start-Sleep -Milliseconds 300
+ SaveNativeSnapshot
  [System.Windows.Forms.Clipboard]::SetText($Text)
  [System.Windows.Forms.SendKeys]::SendWait('^l');Start-Sleep -Milliseconds 100
  [System.Windows.Forms.SendKeys]::SendWait('^v');Start-Sleep -Milliseconds 400;[System.Windows.Forms.SendKeys]::SendWait('{ENTER}');Start-Sleep -Milliseconds 500
@@ -35,4 +41,7 @@ do{
  }
  Start-Sleep -Milliseconds 100
 }while((Get-Date) -lt $deadline)
+SaveNativeSnapshot
+$state=@(foreach($dialog in (NativeDialogs)){foreach($control in $dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)){[PSCustomObject]@{name=$control.Current.Name;type=$control.Current.ControlType.ProgrammaticName;id=$control.Current.AutomationId;enabled=$control.Current.IsEnabled}}})
+$state | ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 "artifacts/native-ui-evidence/native-$Action-controls.json"
 throw "Native dialog button not found for $Action"
