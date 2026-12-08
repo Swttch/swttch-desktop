@@ -14,6 +14,9 @@ if action == 'choose-folder':
     run('xdotool','key','ctrl+l');run('xdotool','key','ctrl+a');time.sleep(.2)
     run('xdotool','key','ctrl+v');time.sleep(.4);run('xdotool','key','Return');time.sleep(3)
     import pyatspi, json
+    processes=subprocess.run(['pgrep','-f','^/usr/libexec/xdg-desktop-portal-gtk'],capture_output=True,text=True).stdout.splitlines()
+    visibility={'requested':sys.argv[2],'exists':os.path.isdir(sys.argv[2]),'portals':[{'pid':pid,'exists':os.path.isdir('/proc/'+pid+'/root'+sys.argv[2])} for pid in processes]}
+    with open(os.path.join(os.getcwd(),'artifacts/native-ui-evidence','native-picker-filesystem.json'),'w') as f: json.dump(visibility,f,ensure_ascii=False,indent=2)
     def descendants(node,depth=0):
         if depth>12: return
         yield node

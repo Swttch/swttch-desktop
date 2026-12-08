@@ -1,7 +1,7 @@
 if(process.env.GITHUB_ACTIONS!=='true'||!['win32','linux'].includes(process.platform)){console.error('Native UI verification requires a disposable Windows/Linux GitHub runner');process.exit(1);}
 const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const http=require('node:http');const{spawn,execFileSync,spawnSync}=require('node:child_process');const{once}=require('node:events');
 const root=path.resolve(__dirname,'../..'),evidence=path.join(root,'artifacts/native-ui-evidence');fs.mkdirSync(evidence,{recursive:true});
-const home=fs.mkdtempSync(path.join(os.tmpdir(),'swttch-native-flow-')),steps=[],failures=[];let driver,session,central,base,appChild,model,foreign;const isWindows=process.platform==='win32';
+const home=fs.mkdtempSync(path.join(process.env.RUNNER_TEMP||os.tmpdir(),'swttch-native-flow-')),steps=[],failures=[];let driver,session,central,base,appChild,model,foreign;const isWindows=process.platform==='win32';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,timeout=30000){const end=Date.now()+timeout;let last;while(Date.now()<end){try{const value=await fn();if(value)return value;}catch(e){last=e;}await sleep(150);}throw new Error('Timed out: '+label+' '+(last?.message||''));}
 async function wd(method,route,body){const response=await fetch('http://127.0.0.1:9444'+route,{method,headers:{'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(method==='DELETE'?5000:90000)});const value=await response.json();if(!response.ok||value.value?.error)throw new Error(JSON.stringify(value));return value.value;}
