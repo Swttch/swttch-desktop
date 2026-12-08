@@ -13,6 +13,7 @@ case "$COMMAND" in
   host-format) pnpm --dir "$ROOT" run host:format "$@" ;;
   host-lint) pnpm --dir "$ROOT" run host:lint "$@" ;;
   native-ui-cli) [[ "${GITHUB_ACTIONS:-}" == true ]] || { echo "Disposable runner required" >&2; exit 1; }; npm install --prefix "$ROOT/artifacts/native-ui/cli" @anthropic-ai/claude-code@2.1.337 ;;
+  native-ui-guards) node --test "$ROOT/test/contracts/native-ui-runner.test.cjs" ;;
   native-ui) node "$ROOT/scripts/native-ui/run.cjs" ;;
   installed-smoke) node "$ROOT/scripts/probe-installed-app.cjs" ;;
   host-smoke) node "$ROOT/scripts/probe-rust-host.cjs" ;;

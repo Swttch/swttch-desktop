@@ -1,20 +1,25 @@
-// Runs only on disposable hosted Windows/Linux runners, never on a user's desktop.
+// Runs only on disposable hosted macOS/Windows/Linux runners, never on a user's desktop.
 const { spawn, execFileSync } = require('node:child_process');
 const { mkdtempSync, readdirSync, readFileSync, rmSync } = require('node:fs');
 const { join, resolve } = require('node:path');
 const { tmpdir } = require('node:os');
 const { once } = require('node:events');
 async function main() {
- if (!process.env.GITHUB_ACTIONS || !['win32','linux'].includes(process.platform)) throw new Error('Installed-app smoke requires a disposable Windows/Linux GitHub runner');
+ if (process.env.GITHUB_ACTIONS !== 'true' || !['darwin','win32','linux'].includes(process.platform)) throw new Error('Installed-app smoke requires a disposable GitHub runner');
  const root=resolve(__dirname,'..'), home=mkdtempSync(join(tmpdir(),'swttch-installed-'));
  const directory=join(root,'artifacts/release');
- const metadata=JSON.parse(readFileSync(join(directory,process.platform==='win32'?'windows-x64.json':'linux-x64.json')));
+ const metadata=JSON.parse(readFileSync(join(directory,`${{darwin:'macos',win32:'windows',linux:'linux'}[process.platform]}-${process.arch}.json`)));
  let executable, child;
  try {
   if(process.platform==='win32') {
    const installation=join(home,'app');
    execFileSync(join(directory,metadata.filename),['/S','/D='+installation],{windowsHide:true,timeout:180000,stdio:'inherit'});
    executable=require('./installed-executable.cjs').installedExecutable(installation);
+  } else if(process.platform==='darwin') {
+   const installation=join(home,'app');require('node:fs').mkdirSync(installation);
+   execFileSync('ditto',['-x','-k',join(directory,metadata.filename),installation],{stdio:'inherit',timeout:60000});
+   const bundle=join(installation,'Swttch.app');execFileSync('codesign',['--verify','--deep','--strict',bundle],{stdio:'inherit',timeout:15000});
+   executable=join(bundle,'Contents/MacOS/swttch-desktop');
   } else {
    const dependencies=execFileSync('dpkg-deb',['--field',join(directory,metadata.filename),'Depends'],{encoding:'utf8'});
    for(const dependency of ['zenity','xdg-desktop-portal','xdg-desktop-portal-gtk'])if(!dependencies.split(',').some(value=>value.trim().split(/[ (]/)[0]===dependency))throw new Error('Linux installer omits native dialog dependency '+dependency);
@@ -23,7 +28,7 @@ async function main() {
   }
   const reservation=require('node:net').createServer().listen(0,'127.0.0.1');await once(reservation,'listening');
   const backendPort=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
-  child=spawn(executable,[],{env:{...process.env,SWTTCH_DESKTOP_HOME:join(home,'data'),WEBVIEW2_USER_DATA_FOLDER:join(home,'webview'),XDG_CONFIG_HOME:join(home,'plugin'),SWTTCH_PLUGIN_AUTO_UPDATE:'0',DISABLE_AUTOUPDATER:'1',CLAUDE_CONFIG_DIR:join(home,'claude'),SWTTCH_BACKEND_PORT:String(backendPort)},stdio:['ignore','pipe','pipe'],detached:process.platform==='linux'});
+  child=spawn(executable,[],{env:{...process.env,SWTTCH_DESKTOP_HOME:join(home,'data'),WEBVIEW2_USER_DATA_FOLDER:join(home,'webview'),XDG_CONFIG_HOME:join(home,'plugin'),SWTTCH_PLUGIN_AUTO_UPDATE:'0',DISABLE_AUTOUPDATER:'1',CLAUDE_CONFIG_DIR:join(home,'claude'),SWTTCH_BACKEND_PORT:String(backendPort)},stdio:['ignore','pipe','pipe'],detached:process.platform!=='win32'});
   let output='',error='';child.stderr.on('data',data=>{error+=data;});
   const base=await new Promise((resolveBase,reject)=>{
    const timer=setTimeout(()=>reject(new Error('Installed native startup timeout: '+error+' stdout='+output)),60000);
