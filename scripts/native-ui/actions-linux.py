@@ -11,6 +11,7 @@ if action == 'choose-folder':
         time.sleep(.2)
     else: raise RuntimeError('Native folder dialog not found')
     subprocess.run(['xclip','-selection','clipboard'], input=sys.argv[2].encode(),check=True)
+    run('xdotool','key','alt+Home');time.sleep(.5)
     run('xdotool','key','ctrl+l');run('xdotool','key','ctrl+a');time.sleep(.2)
     run('xdotool','key','ctrl+v');time.sleep(.4);run('xdotool','key','Return');time.sleep(3)
     import pyatspi, json
@@ -49,7 +50,13 @@ if action == 'choose-folder':
         raise RuntimeError('Native Select button stays disabled')
     button.queryAction().doAction(0);time.sleep(.5)
 elif action == 'cancel-picker':
-    run('xdotool','key','Escape');time.sleep(.5)
+    import pyatspi
+    def walk(node):
+        yield node
+        for child in node: yield from walk(child)
+    buttons=[n for app in pyatspi.Registry.getDesktop(0) for n in walk(app) if n.getRoleName()=='push button' and n.name=='Cancel' and n.getState().contains(pyatspi.STATE_ENABLED)]
+    if not buttons: raise RuntimeError('Native Cancel button not found')
+    buttons[0].queryAction().doAction(0);time.sleep(.5)
 elif action in ('close-no','close-yes'):
     windows=run('xdotool','search','--onlyvisible','--name','^Swttch$').splitlines()
     run('xdotool','windowactivate','--sync',windows[0]);run('xdotool','key','alt+F4');time.sleep(1)
