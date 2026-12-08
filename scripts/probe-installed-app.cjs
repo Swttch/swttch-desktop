@@ -16,6 +16,8 @@ async function main() {
    execFileSync(join(directory,metadata.filename),['/S','/D='+installation],{windowsHide:true,timeout:180000,stdio:'inherit'});
    executable=require('./installed-executable.cjs').installedExecutable(installation);
   } else {
+   const dependencies=execFileSync('dpkg-deb',['--field',join(directory,metadata.filename),'Depends'],{encoding:'utf8'});
+   for(const dependency of ['zenity','xdg-desktop-portal','xdg-desktop-portal-gtk'])if(!dependencies.split(',').some(value=>value.trim().split(/[ (]/)[0]===dependency))throw new Error('Linux installer omits native dialog dependency '+dependency);
    execFileSync('sudo',['apt-get','install','-y',join(directory,metadata.filename)],{stdio:'inherit',timeout:180000});
    executable='/usr/bin/swttch-desktop';
   }

@@ -24,6 +24,15 @@
     },
     "macOS": {
       "minimumSystemVersion": "13.5"
+    },
+    "linux": {
+      "deb": {
+        "depends": [
+          "zenity",
+          "xdg-desktop-portal",
+          "xdg-desktop-portal-gtk"
+        ]
+      }
     }
   }
 }

@@ -13,10 +13,16 @@ if action == 'choose-folder':
     subprocess.run(['xclip','-selection','clipboard'], input=sys.argv[2].encode(),check=True)
     run('xdotool','key','ctrl+l');time.sleep(.2)
     run('xdotool','key','ctrl+v');run('xdotool','key','Return');time.sleep(.6)
-    run('xdotool','key','alt+o')
+    run('xdotool','key','Return')
 elif action in ('close-no','close-yes'):
     windows=run('xdotool','search','--onlyvisible','--name','^Swttch$').splitlines()
     run('xdotool','windowactivate','--sync',windows[0]);run('xdotool','key','alt+F4');time.sleep(1)
-    run('xdotool','key','alt+n' if action=='close-no' else 'alt+y')
+    run('xdotool','key','Escape' if action=='close-no' else 'Return')
 else: raise RuntimeError('Unknown native action')
+from gi.repository import Gdk
+root=Gdk.get_default_root_window()
+if root:
+    width,height=root.get_width(),root.get_height()
+    pixbuf=Gdk.pixbuf_get_from_window(root,0,0,width,height)
+    pixbuf.savev(os.path.join(os.getcwd(),'artifacts/native-ui-evidence','native-'+action+'.png'),'png',[],[])
 print('NATIVE_DIALOG_ACTION '+action)
