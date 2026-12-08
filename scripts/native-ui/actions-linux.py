@@ -39,9 +39,11 @@ if action == 'choose-folder':
         for entry in entries:
             try:
                 if entry.queryText().getText(0,-1).startswith('/'):
-                    entry.queryEditableText().setTextContents(sys.argv[2]);entry.queryComponent().grabFocus();run('xdotool','key','Return');time.sleep(2);break
+                    entry.queryEditableText().setTextContents(sys.argv[2]);entry.queryComponent().grabFocus();entry.queryAction().doAction(0);time.sleep(3);break
             except Exception: pass
-    if not button.getState().contains(pyatspi.STATE_ENABLED): raise RuntimeError('Native Select button stays disabled')
+    if not button.getState().contains(pyatspi.STATE_ENABLED):
+        with open(os.path.join(os.getcwd(),'artifacts/native-ui-evidence','native-picker-after.json'),'w') as f: json.dump([{'name':n.name,'role':n.getRoleName(),'text':n.queryText().getText(0,-1)} for n in controls() if n.getRoleName()=='text'],f,ensure_ascii=False,indent=2)
+        raise RuntimeError('Native Select button stays disabled')
     button.queryAction().doAction(0);time.sleep(.5)
 elif action in ('close-no','close-yes'):
     windows=run('xdotool','search','--onlyvisible','--name','^Swttch$').splitlines()
