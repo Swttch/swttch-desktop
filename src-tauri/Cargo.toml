@@ -1,6 +1,6 @@
 [package]
 name = "swttch-desktop-host"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 license = "AGPL-3.0-only"
 default-run = "swttch-desktop"
@@ -10,6 +10,7 @@ default = []
 desktop = ["dep:tauri", "dep:tauri-build", "dep:tauri-plugin-single-instance"]
 
 [dependencies]
+dunce = "1"
 axum = { version = "0.8", features = ["ws"] }
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "fs", "process", "io-util", "sync", "time"] }
 serde_json = "1"

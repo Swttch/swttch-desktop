@@ -184,22 +184,23 @@ impl Backend {
             bail!("채팅 실행 파일이 없습니다. runtime-build를 실행해 주세요.");
         }
         let pair = random_hex(24);
-        let mut command = crate::util::background_command(
-            std::env::var_os("SWTTCH_NODE_EXECUTABLE").unwrap_or_else(|| "node".into()),
-        );
+        let executable =
+            std::env::var_os("SWTTCH_NODE_EXECUTABLE").unwrap_or_else(|| "node".into());
+        let mut command =
+            crate::util::background_command(dunce::simplified(std::path::Path::new(&executable)));
         let mut child = command
-            .arg(entry)
+            .arg(dunce::simplified(&entry))
             .env("PATH", crate::util::command_path())
-            .current_dir(runtime)
+            .current_dir(dunce::simplified(runtime))
             .env("ELECTRON_RUN_AS_NODE", "1")
             .env("NODE_ENV", "production")
             .env("JETBRAINS_MODE", "false")
             .env("PORT", self.target_port.to_string())
             .env("CCG_BIND", "127.0.0.1")
-            .env("WEBVIEW_DIR", webview)
+            .env("WEBVIEW_DIR", dunce::simplified(webview))
             .env("CCG_AUTH_TOKEN", &self.token)
             .env("CCG_INITIAL_PAIR_CODE", &pair)
-            .env("CCG_HOME", &self.home)
+            .env("CCG_HOME", dunce::simplified(&self.home))
             .env("CCG_HOST_PID", std::process::id().to_string())
             .env("CCG_DISABLE_IDLE_SHUTDOWN", "true")
             .stdin(std::process::Stdio::null())

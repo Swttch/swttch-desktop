@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import { desktopApi, type MemberAccounts, type MemberLoginRequest } from './api';
 import { queryClient } from './query-client';
 import { t, i18n, useShellTranslation } from './i18n';
-import { settingsStore, useSettingsStore } from './settings/store';
+import { settingsStore, useSettingsStore, initializeDeviceSettings } from './settings/store';
 import { interfaceLocale, interfaceDirection } from '../../src/interface-languages.mjs';
 import appIcon from '../../assets/app-icon.png';
 import googleIcon from '../../assets/auth/google-g.png';
@@ -119,6 +119,7 @@ export function MemberAuth({ children }: { children: ReactNode }) {
   if (query.data?.activeAccountId) everSignedIn.current = true;
   const action = useMutation({ mutationFn: ({ id, logout }: { id: string; logout: boolean }) => logout ? desktopApi.logoutMemberAccount(id) : desktopApi.selectMemberAccount(id), onSuccess: data => queryClient.setQueryData(key, data) });
   const active = Boolean(query.data?.activeAccountId);
+  useEffect(() => { if (active) void initializeDeviceSettings(); }, [active]);
   return <MemberContext.Provider value={{ data: query.data, addAccount: () => setAdding(true), select: id => action.mutate({ id, logout: false }), logout: id => action.mutate({ id, logout: true }), busy: action.isPending, error: action.error?.message || '' }}>
     {splashVisible && <main data-splash className={`member-splash ${revealing ? 'member-splash-exit' : ''}`} role="status" aria-label={t('Checking your Swttch account…')}>
       <div ref={splashLogo} className="member-splash-logo" aria-hidden="true"><img src={appIcon} alt="" width={96} height={96} /><span className="member-splash-light" style={{ animationPlayState: visible ? 'running' : 'paused' }} /></div>

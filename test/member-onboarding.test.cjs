@@ -45,7 +45,7 @@ async function fixture(t, legacyInstallation, licenseLink, manualSplash = false,
     if (name.endsWith('.png') || name.endsWith('.svg') || name.endsWith('.jpg')) return { default: name };
     if (name === './api') return { desktopApi: api };
     if (name === './query-client') return { queryClient };
-    if (name === './settings/store') return { settingsStore: { getState: () => state }, useSettingsStore: selector => selector(state) };
+    if (name === './settings/store') return { initializeDeviceSettings: async () => {}, settingsStore: { getState: () => state }, useSettingsStore: selector => selector(state) };
     if (name === './i18n') return require('./i18n-fixture.cjs');
     if (name === 'react-hot-toast') return { __esModule: true, default: { success: message => notices.push(message) } };
     return originalRequire(name);

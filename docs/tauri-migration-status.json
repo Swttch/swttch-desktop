@@ -801,12 +801,17 @@
         "test/contracts/product.test.cjs",
         "test/member-onboarding.test.cjs"
       ],
-      "sha256": "d4918741cc24331cac29aaa5003282ec0844dc5a08014c2b97fee68ab9e23933",
+      "sha256": "f91d85f973d2cf2c58020464b92364b11ac70005fcee45aa7b5610fe0e852e8c",
       "assessment": "Original onboarding scenarios and linking effects retained; bounded DOM-condition polling replaces a fixed one-frame scheduling assumption.",
       "previousSha256": "615a0bef8814d88e569d52e9ef373455cd7c2bec28e5ce150f805b3ca19de66f",
       "platformReview": {
         "date": "2026-12-01",
         "reason": "Wait for the observable signed-in workspace on slow Windows runners instead of assuming the React transition completes in one 20ms flush; all original linking/toast assertions remain."
+      },
+      "settingsInitializationReview": {
+        "date": "2026-12-08",
+        "previousSha256": "d4918741cc24331cac29aaa5003282ec0844dc5a08014c2b97fee68ab9e23933",
+        "reason": "Provide the new post-login initialization dependency in the renderer fixture; all original onboarding/linking/splash assertions are unchanged. Fresh-profile initialization is separately verified by settings-startup.test.cjs."
       }
     },
     "new-tab-menu.test.cjs": {

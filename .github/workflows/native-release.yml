@@ -159,13 +159,19 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '24.3.0'
-      - name: Download public installer
+      - name: Download exact installer
         env:
           GH_TOKEN: ${{ github.token }}
+          ARTIFACT_RUN: ${{ inputs.artifact_run }}
+          ARTIFACT_NAME: swttch-${{ runner.os }}-${{ runner.arch }}
         run: |
           mkdir -p artifacts/native-ui artifacts/native-ui-evidence
           if [[ "$RUNNER_OS" == Windows ]]; then pattern='*x64-setup.exe'; else pattern='*_amd64.deb'; fi
-          gh release download "$NATIVE_UI_RELEASE" -R Swttch/swttch-desktop -p "$pattern" -D artifacts/native-ui
+          if [[ -n "$ARTIFACT_RUN" ]]; then
+            gh run download "$ARTIFACT_RUN" -R Swttch/swttch-desktop -n "$ARTIFACT_NAME" -D artifacts/native-ui
+          else
+            gh release download "$NATIVE_UI_RELEASE" -R Swttch/swttch-desktop -p "$pattern" -D artifacts/native-ui
+          fi
       - name: Linux virtual desktop and native WebDriver
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 at-spi2-core openbox webkit2gtk-driver xdotool xclip python3-gi gir1.2-gtk-3.0
