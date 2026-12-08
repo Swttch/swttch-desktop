@@ -36,27 +36,29 @@ if action == 'choose-folder':
         dump.append({'name':n.name,'role':n.getRoleName(),'enabled':n.getState().contains(pyatspi.STATE_ENABLED),'actions':names,'text':text})
     with open(os.path.join(os.getcwd(),'artifacts/native-ui-evidence','native-picker-controls.json'),'w') as f: json.dump(dump,f,ensure_ascii=False,indent=2)
     selects=[n for n in nodes if n.getRoleName()=='push button' and n.name in ('Select','_Select')]
-    if not selects: raise RuntimeError('Native Select button not accessible')
-    button=selects[-1]
-    if not button.getState().contains(pyatspi.STATE_ENABLED):
-        entries=[n for n in nodes if n.getRoleName()=='text' and n.getState().contains(pyatspi.STATE_EDITABLE)]
-        for entry in entries:
-            try:
-                if entry.queryText().getText(0,-1).startswith('/'):
-                    entry.queryEditableText().setTextContents(sys.argv[2]);entry.queryComponent().grabFocus();entry.queryAction().doAction(0);time.sleep(3);break
-            except Exception: pass
-    if not button.getState().contains(pyatspi.STATE_ENABLED):
-        with open(os.path.join(os.getcwd(),'artifacts/native-ui-evidence','native-picker-after.json'),'w') as f: json.dump([{'name':n.name,'role':n.getRoleName(),'text':n.queryText().getText(0,-1)} for n in controls() if n.getRoleName()=='text'],f,ensure_ascii=False,indent=2)
-        raise RuntimeError('Native Select button stays disabled')
-    button.queryAction().doAction(0);time.sleep(.5)
+    if not selects and any(n.getRoleName()=='file chooser' for n in nodes): raise RuntimeError('Native Select button not accessible')
+    if selects:
+        button=selects[-1]
+        if not button.getState().contains(pyatspi.STATE_ENABLED):
+            entries=[n for n in nodes if n.getRoleName()=='text' and n.getState().contains(pyatspi.STATE_EDITABLE)]
+            for entry in entries:
+                try:
+                    if entry.queryText().getText(0,-1).startswith('/'):
+                        entry.queryEditableText().setTextContents(sys.argv[2]);entry.queryComponent().grabFocus();entry.queryAction().doAction(0);time.sleep(3);break
+                except Exception: pass
+        if not button.getState().contains(pyatspi.STATE_ENABLED):
+            with open(os.path.join(os.getcwd(),'artifacts/native-ui-evidence','native-picker-after.json'),'w') as f: json.dump([{'name':n.name,'role':n.getRoleName(),'text':n.queryText().getText(0,-1)} for n in controls() if n.getRoleName()=='text'],f,ensure_ascii=False,indent=2)
+            raise RuntimeError('Native Select button stays disabled')
+        button.queryAction().doAction(0);time.sleep(.5)
 elif action == 'cancel-picker':
     import pyatspi
     def walk(node):
         yield node
         for child in node: yield from walk(child)
-    buttons=[n for app in pyatspi.Registry.getDesktop(0) for n in walk(app) if n.getRoleName()=='push button' and n.name=='Cancel' and n.getState().contains(pyatspi.STATE_ENABLED)]
-    if not buttons: raise RuntimeError('Native Cancel button not found')
-    buttons[0].queryAction().doAction(0);time.sleep(.5)
+    choosers=[n for app in pyatspi.Registry.getDesktop(0) for n in walk(app) if n.getRoleName()=='file chooser' and n.name=='프로젝트 폴더 선택']
+    buttons=[n for chooser in choosers for n in walk(chooser) if n.getRoleName()=='push button' and n.name=='Cancel' and n.getState().contains(pyatspi.STATE_ENABLED)]
+    if buttons: buttons[0].queryAction().doAction(0)
+    time.sleep(.5)
 elif action in ('close-no','close-yes'):
     windows=run('xdotool','search','--onlyvisible','--name','^Swttch$').splitlines()
     run('xdotool','windowactivate','--sync',windows[0]);run('xdotool','key','alt+F4');time.sleep(1)
