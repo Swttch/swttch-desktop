@@ -83,7 +83,8 @@ async function main(){
  }
  await snapshot('04-native-folder-drop');
  await button('Add project');await until(()=>evaluate('return !document.querySelector("dialog[open]")'),'saved project');
- record('project-created-through-ui');await snapshot('05-project-open');
+ const projectTitle=await until(()=>evaluate('const name=document.querySelector(arguments[0])?.textContent;return name?.includes(arguments[1])?name:null',['button[aria-label="Switch project"] span.truncate',path.basename(project)]),'project switcher label');
+ record('project-created-through-ui',{title:projectTitle});await snapshot('05-project-open');
  await button('New chat');
  await until(()=>evaluate('return [...document.querySelectorAll("iframe")].some(f=>f.contentDocument?.querySelector("[contenteditable]:not([contenteditable=false]),textarea"))'),'chat composer',45000);
  await snapshot('06-chat-composer');record('bundled-chat-webview-loaded');
@@ -151,6 +152,7 @@ record('native-restart-restores-account-settings-projects');await snapshot('16-r
  foreign=spawn(path.join(resource,isWindows?'node.exe':'node'),[path.join(resource,'backend/backend.mjs')],{cwd:path.join(resource,'backend'),env:{...env,NODE_ENV:'production',JETBRAINS_MODE:'false',PORT:String(backendPort),CCG_BIND:'127.0.0.1',WEBVIEW_DIR:path.join(resource,'webview'),CCG_HOME:path.join(home,'data'),CCG_AUTH_TOKEN:token,CCG_DISABLE_IDLE_SHUTDOWN:'true'},stdio:['ignore',log,log]});
  await until(async()=>{const r=await fetch('http://127.0.0.1:'+backendPort+'/version');return r.ok;},'separately launched real backend',45000);await launch();await until(()=>evaluate('return document.body.innerText.includes("Connected locally")'),'native foreign-backend reuse',60000);record('native-reuses-separate-backend');
  await nativeAction('close-yes');if(isWindows){await until(()=>appChild.exitCode!==null,'native GUI exited without force');assert.equal(appChild.exitCode,0,'Native GUI exits successfully');}await until(async()=>{try{await fetch(base,{signal:AbortSignal.timeout(500)});return false;}catch{return true;}},'foreign-backend app quit');assert.equal(foreign.exitCode,null);assert.equal((await fetch('http://127.0.0.1:'+backendPort+'/version')).status,200);record('native-quit-retains-separate-backend');
+ assert.equal(projectTitle,path.basename(project),'Native project switcher displays its folder name');
  assert.equal(failures.length,0,JSON.stringify(failures));
  fs.writeFileSync(path.join(evidence,'complete.json'),JSON.stringify({complete:true,externalServices:'local deterministic member/model fixtures',steps:steps.length}));
 
