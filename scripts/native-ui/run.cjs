@@ -115,7 +115,7 @@ async function main(){
  const second=spawn(executable,[],{env,stdio:['ignore',log,log]});
  const [secondCode]=await Promise.race([once(second,'exit'),sleep(15000).then(()=>{second.kill();throw Error('Second app did not exit');})]);assert.equal(secondCode,0);assert.equal((await fetch(base)).status,200);record('native-single-instance');
  await nativeAction('close-no');assert.equal((await fetch(base)).status,200);assert.ok(await evaluate('return !!document.body'));record('native-quit-cancel');
- await nativeAction('close-yes');
+ await nativeAction('close-yes');if(isWindows){await until(()=>appChild.exitCode!==null,'native GUI exited without force');assert.equal(appChild.exitCode,0,'Native GUI exits successfully');}
  await until(async()=>{try{await fetch(base,{signal:AbortSignal.timeout(500)});return false;}catch{return true;}},'native app server stopped');
  await until(async()=>{try{await fetch('http://127.0.0.1:'+backendPort+'/version',{signal:AbortSignal.timeout(500)});return false;}catch{return true;}},'owned backend stopped');record('native-quit-stops-owned-backend');
  try{await command('DELETE','');}catch{}session=null;await sleep(1000);await launch();
@@ -132,12 +132,12 @@ async function main(){
  const chatButton=await evaluate('return document.querySelector("iframe").closest("[role=tabpanel]").getAttribute("aria-labelledby")');await click('#'+chatButton);await frame();
  await until(()=>evaluate('return document.body.innerText.includes("NATIVE_FULL_FLOW_OK")'),'saved chat transcript restored',45000);await frame(false);record('native-restart-restores-live-terminal-and-chat');
 record('native-restart-restores-account-settings-projects');await snapshot('16-restarted');
- await nativeAction('close-yes');await until(async()=>{try{await fetch(base,{signal:AbortSignal.timeout(500)});return false;}catch{return true;}},'second clean quit');try{await command('DELETE','');}catch{}session=null;await sleep(1000);
+ await nativeAction('close-yes');if(isWindows){await until(()=>appChild.exitCode!==null,'native GUI exited without force');assert.equal(appChild.exitCode,0,'Native GUI exits successfully');}await until(async()=>{try{await fetch(base,{signal:AbortSignal.timeout(500)});return false;}catch{return true;}},'second clean quit');try{await command('DELETE','');}catch{}session=null;await sleep(1000);
  const resource=isWindows?path.join(path.dirname(executable),'runtime'):'/usr/lib/Swttch/runtime';
  const secret=fs.readFileSync(path.join(home,'plugin','auth-secret'),'utf8').trim();const token=require('node:crypto').createHmac('sha256',secret).update('ccg-auth').digest('hex');
  foreign=spawn(path.join(resource,isWindows?'node.exe':'node'),[path.join(resource,'backend/backend.mjs')],{cwd:path.join(resource,'backend'),env:{...env,NODE_ENV:'production',JETBRAINS_MODE:'false',PORT:String(backendPort),CCG_BIND:'127.0.0.1',WEBVIEW_DIR:path.join(resource,'webview'),CCG_HOME:path.join(home,'data'),CCG_AUTH_TOKEN:token,CCG_DISABLE_IDLE_SHUTDOWN:'true'},stdio:['ignore',log,log]});
  await until(async()=>{const r=await fetch('http://127.0.0.1:'+backendPort+'/version');return r.ok;},'separately launched real backend',45000);await launch();await until(()=>evaluate('return document.body.innerText.includes("Connected locally")'),'native foreign-backend reuse',60000);record('native-reuses-separate-backend');
- await nativeAction('close-yes');await until(async()=>{try{await fetch(base,{signal:AbortSignal.timeout(500)});return false;}catch{return true;}},'foreign-backend app quit');assert.equal(foreign.exitCode,null);assert.equal((await fetch('http://127.0.0.1:'+backendPort+'/version')).status,200);record('native-quit-retains-separate-backend');
+ await nativeAction('close-yes');if(isWindows){await until(()=>appChild.exitCode!==null,'native GUI exited without force');assert.equal(appChild.exitCode,0,'Native GUI exits successfully');}await until(async()=>{try{await fetch(base,{signal:AbortSignal.timeout(500)});return false;}catch{return true;}},'foreign-backend app quit');assert.equal(foreign.exitCode,null);assert.equal((await fetch('http://127.0.0.1:'+backendPort+'/version')).status,200);record('native-quit-retains-separate-backend');
  assert.equal(failures.length,0,JSON.stringify(failures));
  fs.writeFileSync(path.join(evidence,'complete.json'),JSON.stringify({complete:true,externalServices:'local deterministic member/model fixtures',steps:steps.length}));
 
