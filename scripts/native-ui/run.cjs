@@ -1,5 +1,5 @@
 if(process.env.GITHUB_ACTIONS!=='true'||!['win32','linux'].includes(process.platform)){console.error('Native UI verification requires a disposable Windows/Linux GitHub runner');process.exit(1);}
-const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const http=require('node:http');const{spawn,execFileSync}=require('node:child_process');const{once}=require('node:events');
+const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const http=require('node:http');const{spawn,execFileSync,spawnSync}=require('node:child_process');const{once}=require('node:events');
 const root=path.resolve(__dirname,'../..'),evidence=path.join(root,'artifacts/native-ui-evidence');fs.mkdirSync(evidence,{recursive:true});
 const home=fs.mkdtempSync(path.join(os.tmpdir(),'swttch-native-flow-')),steps=[];let driver,session,central,base,appChild,model;const isWindows=process.platform==='win32';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -12,7 +12,7 @@ const id=element=>element['element-6066-11e4-a52e-4f735466cecf'];
 async function click(selector){await command('POST','/element/'+id(await element(selector))+'/click',{});}
 async function fill(selector,text){const e=id(await element(selector));await command('POST','/element/'+e+'/clear',{});await command('POST','/element/'+e+'/value',{text,value:Array.from(text)});}
 async function button(text){const e=await until(()=>evaluate('return [...document.querySelectorAll("button")].find(b=>b.getClientRects().length&&(b.textContent.trim()===arguments[0]||b.getAttribute("aria-label")===arguments[0]))',[text]),'button '+text);await command('POST','/element/'+id(e)+'/click',{});}
-async function snapshot(name){if(!session)return;try{const image=await command('GET','/screenshot');fs.writeFileSync(path.join(evidence,name+'.png'),Buffer.from(image,'base64'));fs.writeFileSync(path.join(evidence,name+'.json'),JSON.stringify(await evaluate('return {url:location.href,text:document.body.innerText,buttons:[...document.querySelectorAll("button")].map(b=>({text:b.textContent,aria:b.getAttribute("aria-label"),title:b.title})),inputs:[...document.querySelectorAll("input,textarea")].map(e=>({type:e.type,placeholder:e.placeholder})),frames:[...document.querySelectorAll("iframe")].map(f=>({src:f.src,text:f.contentDocument?.body.innerText}))}'),null,2));}catch(error){console.log('Snapshot:',error.message);}}
+async function snapshot(name){if(!session)return;try{const image=await command('GET','/screenshot');fs.writeFileSync(path.join(evidence,name+'.png'),Buffer.from(image,'base64'));fs.writeFileSync(path.join(evidence,name+'.json'),JSON.stringify(await evaluate('return {url:location.href,text:document.body.innerText,buttons:[...document.querySelectorAll("button")].map(b=>({text:b.textContent,aria:b.getAttribute("aria-label"),title:b.title})),inputs:[...document.querySelectorAll("input,textarea")].map(e=>({type:e.type,placeholder:e.placeholder})),frames:[...document.querySelectorAll("iframe")].map(f=>({src:f.src,text:f.contentDocument?.body.innerText,editors:[...f.contentDocument?.querySelectorAll('[contenteditable],textarea,input')||[]].map(e=>({tag:e.tagName,editable:e.getAttribute('contenteditable'),aria:e.getAttribute('aria-label'),placeholder:e.getAttribute('data-placeholder')})),buttons:[...f.contentDocument?.querySelectorAll('button')||[]].filter(b=>b.getClientRects().length).map(b=>({text:b.textContent,aria:b.getAttribute('aria-label')}))}))}'),null,2));}catch(error){console.log('Snapshot:',error.message);}}
 function record(name,details={}){steps.push({name,passed:true,...details});fs.writeFileSync(path.join(evidence,'results.json'),JSON.stringify({platform:process.platform,release:process.env.NATIVE_UI_RELEASE,steps},null,2));console.log('NATIVE_UI_PASS '+name);}
 async function nativeDrop(paths,selector){
  await element(selector);
@@ -33,6 +33,8 @@ async function main(){
  fs.mkdirSync(path.join(home,'claude'),{recursive:true});
  fs.writeFileSync(path.join(home,'claude','.claude.json'),JSON.stringify({hasCompletedOnboarding:true,apiKeyHelper:null}));
  const env={...process.env,PATH:path.join(root,'artifacts/native-ui/cli/node_modules/.bin')+path.delimiter+process.env.PATH,ANTHROPIC_BASE_URL:'http://127.0.0.1:'+model.address().port,ANTHROPIC_API_KEY:'native-local-api-key',CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1',CLAUDE_CODE_GIT_BASH_PATH:isWindows?'C:\\Program Files\\Git\\bin\\bash.exe':undefined,HOME:home,SWTTCH_DESKTOP_HOME:path.join(home,'data'),SWTTCH_PLUGIN_HOME:path.join(home,'plugin'),XDG_CONFIG_HOME:path.join(home,'plugin'),CLAUDE_CONFIG_DIR:path.join(home,'claude'),SWTTCH_MEMBER_API_URL:'http://127.0.0.1:'+central.address().port,SWTTCH_BACKEND_PORT:String(backendPort),SWTTCH_PLUGIN_AUTO_UPDATE:'0',DISABLE_AUTOUPDATER:'1',TAURI_WEBVIEW_AUTOMATION:'true',SWTTCH_NATIVE_DROP_TRACE:'1',WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=9222',WEBVIEW2_USER_DATA_FOLDER:path.join(home,'webview')};
+ const cliProbe=spawnSync(isWindows?'cmd.exe':'/bin/sh',isWindows?['/d','/c','claude --version']:['-c','claude --version'],{env,encoding:'utf8',timeout:15000});fs.writeFileSync(path.join(evidence,'cli-probe.json'),JSON.stringify({code:cliProbe.status,stdout:cliProbe.stdout,stderr:cliProbe.stderr,bin:env.PATH.split(path.delimiter)[0]},null,2));
+ if(isWindows){const resource=path.join(path.dirname(executable),'runtime'),entry=path.join(resource,'backend/backend.mjs'),node=path.join(resource,'node.exe');const probes=[];for(const file of [entry,path.toNamespacedPath(entry)]){const r=spawnSync(node,['-e','console.log(require("node:fs").realpathSync(process.argv[1]))',file],{encoding:'utf8',timeout:5000});probes.push({file,code:r.status,stdout:r.stdout,stderr:r.stderr});}fs.writeFileSync(path.join(evidence,'bundled-node-paths.json'),JSON.stringify(probes,null,2));}
  const log=fs.openSync(path.join(evidence,'webdriver.log'),'a');driver=spawn(isWindows?path.join(root,'artifacts/webdriver/msedgedriver.exe'):'WebKitWebDriver',['--port=9444','--host=127.0.0.1'],{env,stdio:['ignore',log,log]});
  await until(async()=>{const r=await fetch('http://127.0.0.1:9444/status');return r.ok;},'native webdriver');
  if(isWindows){appChild=spawn(executable,[],{env,stdio:['ignore',log,log]});await until(async()=>{const r=await fetch('http://127.0.0.1:9222/json/version');return r.ok;},'native WebView2 debugger',60000);}
@@ -46,13 +48,15 @@ async function main(){
  await button('Add project');await element('dialog[open] button');await snapshot('03-project-dialog');
  record('project-dialog-open');
  const project=path.join(home,'한글 project & space');fs.mkdirSync(project);
+ const invalid=path.join(home,'not-a-project.txt');fs.writeFileSync(invalid,'not a folder');
+ await nativeDrop([invalid],'dialog button');await until(()=>evaluate('return document.querySelector("dialog [role=alert]")?.textContent.includes("Drop one folder")'),'reject file as project');record('native-os-file-rejected-as-project');
  await nativeDrop([project],'dialog button');
  await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'native OS folder path in project dialog');
  record('native-os-folder-drop',{path:project});await snapshot('04-native-folder-drop');
  await button('Add project');await until(()=>evaluate('return !document.querySelector("dialog[open]")'),'saved project');
  record('project-created-through-ui');await snapshot('05-project-open');
  await button('New chat');
- await until(()=>evaluate('return [...document.querySelectorAll("iframe")].some(f=>f.contentDocument?.querySelector("[contenteditable=true],textarea"))'),'chat composer',45000);
+ await until(()=>evaluate('return [...document.querySelectorAll("iframe")].some(f=>f.contentDocument?.querySelector("[contenteditable]:not([contenteditable=false]),textarea"))'),'chat composer',45000);
  await snapshot('06-chat-composer');record('bundled-chat-webview-loaded');
 
 

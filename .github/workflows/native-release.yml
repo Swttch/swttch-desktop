@@ -168,7 +168,7 @@ jobs:
           gh release download "$NATIVE_UI_RELEASE" -R Swttch/swttch-desktop -p "$pattern" -D artifacts/native-ui
       - name: Linux virtual desktop and native WebDriver
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 at-spi2-core openbox webkit2gtk-driver xdotool python3-gi gir1.2-gtk-3.0
+        run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 at-spi2-core openbox webkit2gtk-driver xdotool xclip python3-gi gir1.2-gtk-3.0
       - name: Matching Windows WebView driver
         if: runner.os == 'Windows'
         shell: pwsh
@@ -185,7 +185,7 @@ jobs:
         run: bash ./scripts/build.sh native-ui-cli
       - name: Linux installed native UI
         if: runner.os == 'Linux'
-        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1920x1080x24" bash -c 'openbox > artifacts/native-ui-evidence/openbox.log 2>&1 & bash ./scripts/build.sh native-ui'
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1920x1080x24" bash -c 'dbus-update-activation-environment DISPLAY XAUTHORITY; openbox > artifacts/native-ui-evidence/openbox.log 2>&1 & bash ./scripts/build.sh native-ui'
       - name: Windows installed native UI
         if: runner.os == 'Windows'
         run: bash ./scripts/build.sh native-ui

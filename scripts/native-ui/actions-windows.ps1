@@ -1,0 +1,32 @@
+param([string]$Action,[string]$Text)
+if($env:GITHUB_ACTIONS -ne 'true'){throw 'Disposable runner required'}
+Add-Type -AssemblyName System.Windows.Forms,UIAutomationClient,UIAutomationTypes
+Add-Type -TypeDefinition @'
+using System;using System.Text;using System.Runtime.InteropServices;
+public class NativeWindowActions{
+ [DllImport("user32.dll")]static extern bool EnumWindows(EnumProc callback,IntPtr p);delegate bool EnumProc(IntPtr h,IntPtr p);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+ [DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
+ public static void Close(){EnumWindows((h,p)=>{var s=new StringBuilder(512);var c=new StringBuilder(128);GetWindowText(h,s,512);GetClassName(h,c,128);if(s.ToString()=="Swttch"&&c.ToString()!="#32770"){PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);}
+}
+'@
+if($Action -eq 'close-no' -or $Action -eq 'close-yes'){[NativeWindowActions]::Close()}
+if($Action -eq 'choose-folder'){
+ Start-Sleep -Milliseconds 600
+ [System.Windows.Forms.Clipboard]::SetText($Text)
+ [System.Windows.Forms.SendKeys]::SendWait('^l');Start-Sleep -Milliseconds 100
+ [System.Windows.Forms.SendKeys]::SendWait('^v');[System.Windows.Forms.SendKeys]::SendWait('{ENTER}');Start-Sleep -Milliseconds 500
+}
+$wanted=if($Action -eq 'close-no'){'^No$|아니요'}elseif($Action -eq 'close-yes'){'^Yes$|예'}else{'^Select Folder$|^Select$|^Open$|폴더 선택'}
+$deadline=(Get-Date).AddSeconds(10)
+do{
+ $windows=[System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition)
+ foreach($window in $windows){
+  if($window.Current.ClassName -ne '#32770'){continue}
+  $buttons=$window.FindAll([System.Windows.Automation.TreeScope]::Descendants,(New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)))
+  foreach($button in $buttons){if($button.Current.Name -match $wanted -and $button.Current.IsEnabled){$pattern=$button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern);$pattern.Invoke();Write-Output "NATIVE_DIALOG_ACTION $Action";exit 0}}
+ }
+ Start-Sleep -Milliseconds 100
+}while((Get-Date) -lt $deadline)
+throw "Native dialog button not found for $Action"
