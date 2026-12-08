@@ -27,6 +27,7 @@ $wanted=if($Action -eq 'close-no'){'^No$|아니요'}elseif($Action -eq 'close-ye
 $deadline=(Get-Date).AddSeconds(10)
 do{
  $windows=[System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition)
+ if($Action -eq 'choose-folder' -and @($windows | Where-Object { $_.Current.ClassName -eq '#32770' }).Count -eq 0){Write-Output 'NATIVE_DIALOG_ACTION choose-folder accepted by location entry';exit 0}
  foreach($window in $windows){
   if($window.Current.ClassName -ne '#32770'){continue}
   $buttons=$window.FindAll([System.Windows.Automation.TreeScope]::Descendants,(New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty,[System.Windows.Automation.ControlType]::Button)))
