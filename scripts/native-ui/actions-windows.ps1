@@ -13,11 +13,16 @@ public class NativeWindowActions{
  [DllImport("user32.dll")]static extern bool SetForegroundWindow(IntPtr h);
  [DllImport("user32.dll")]static extern bool ShowWindow(IntPtr h,int state);
  [DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
+ [DllImport("user32.dll")]static extern bool EnumChildWindows(IntPtr h,EnumProc callback,IntPtr p);
+ [DllImport("user32.dll")]static extern int GetDlgCtrlID(IntPtr h);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode,EntryPoint="SendMessageW")]static extern IntPtr SendText(IntPtr h,uint m,IntPtr w,string text);
  [DllImport("user32.dll")]static extern IntPtr GetDlgItem(IntPtr h,int id);
  [DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
  public static void Focus(IntPtr h){ShowWindow(h,9);SetForegroundWindow(h);}
  public static IntPtr[] Dialogs(int pid){var found=new List<IntPtr>();EnumWindows((h,p)=>{uint owner;GetWindowThreadProcessId(h,out owner);var c=new StringBuilder(128);GetClassName(h,c,128);if(owner==pid&&IsWindowVisible(h)&&c.ToString()=="#32770")found.Add(h);return true;},IntPtr.Zero);return found.ToArray();}
- public static bool Click(IntPtr dialog,int id){Focus(dialog);var button=GetDlgItem(dialog,id);if(button==IntPtr.Zero||!IsWindowVisible(button)||!IsWindowEnabled(button))return false;SendMessage(button,0xF5,IntPtr.Zero,IntPtr.Zero);return true;}
+ static IntPtr Control(IntPtr dialog,int id){var found=GetDlgItem(dialog,id);if(found!=IntPtr.Zero)return found;EnumChildWindows(dialog,(h,p)=>{if(GetDlgCtrlID(h)==id){found=h;return false;}return true;},IntPtr.Zero);return found;}
+ public static void EnterFolder(IntPtr dialog,string path){var edit=Control(dialog,1152);if(edit==IntPtr.Zero)throw new Exception("Native folder text control not found");SendText(edit,0xC,IntPtr.Zero,path);var value=new StringBuilder(4096);GetWindowText(edit,value,value.Capacity);if(value.ToString()!=path)throw new Exception("Native folder text control did not retain the original path");}
+ public static bool Click(IntPtr dialog,int id){Focus(dialog);var button=Control(dialog,id);if(button==IntPtr.Zero||!IsWindowVisible(button)||!IsWindowEnabled(button))return false;SendMessage(button,0xF5,IntPtr.Zero,IntPtr.Zero);return true;}
  public static void Close(int pid){EnumWindows((h,p)=>{uint owner;GetWindowThreadProcessId(h,out owner);var s=new StringBuilder(512);var c=new StringBuilder(128);GetWindowText(h,s,512);GetClassName(h,c,128);if(owner==pid&&IsWindowVisible(h)&&s.ToString()=="Swttch"&&c.ToString()!="#32770"){PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);}
 }
 '@
@@ -42,10 +47,10 @@ if(!$dialogs.Count){SaveNativeSnapshot;throw "Owned native dialog not found for 
 if($Action -eq 'choose-folder'){
  $dialog=$dialogs[0];[NativeWindowActions]::Focus([IntPtr]$dialog.Current.NativeWindowHandle);$dialog.SetFocus();Start-Sleep -Milliseconds 300
  SaveNativeSnapshot
- [System.Windows.Forms.Clipboard]::SetText($Text)
- [System.Windows.Forms.SendKeys]::SendWait('^l');Start-Sleep -Milliseconds 100
- [System.Windows.Forms.SendKeys]::SendWait('^v');Start-Sleep -Milliseconds 400
- [System.Windows.Forms.SendKeys]::SendWait('{ENTER}');Start-Sleep -Milliseconds 700
+ [NativeWindowActions]::EnterFolder([IntPtr]$dialog.Current.NativeWindowHandle,$Text)
+ Start-Sleep -Milliseconds 300
+ if([NativeWindowActions]::Click([IntPtr]$dialog.Current.NativeWindowHandle,1)){RequireDialogClosed ([IntPtr]$dialog.Current.NativeWindowHandle);Write-Output 'NATIVE_DIALOG_ACTION choose-folder';exit 0}
+
 }
 $wanted=if($Action -eq 'close-no'){'^No$'}elseif($Action -eq 'close-yes'){'^Yes$'}else{'^Select Folder$|^Select$|^Open$'}
 $deadline=(Get-Date).AddSeconds(10)
