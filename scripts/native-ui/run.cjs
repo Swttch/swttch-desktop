@@ -32,7 +32,7 @@ async function nativeDrop(paths,selector){
  const outcome=JSON.parse(fs.readFileSync(result));assert.ok(isWindows?outcome.effect==='Copy':outcome.action!==0,JSON.stringify(outcome));
 }
 async function nativeAction(action,text=''){
- const args=isWindows?['-NoProfile','-STA','-File',path.join(__dirname,'actions-windows.ps1'),'-Action',action,'-Text',text]:[path.join(__dirname,'actions-linux.py'),action,text];
+ const args=isWindows?['-NoProfile','-STA','-File',path.join(__dirname,'actions-windows.ps1'),'-Action',action,'-Text',text,'-AppProcessId',String(appChild.pid)]:[path.join(__dirname,'actions-linux.py'),action,text];
  const child=spawn(isWindows?'powershell.exe':'python3',args,{stdio:'inherit'});
  const [code]=await once(child,'exit');assert.equal(code,0,'Native action '+action);
 }
