@@ -145,11 +145,12 @@ async function startProduct(t, engine, options = {}) {
     }
   }
   t.after(async () => {
-    await stopHost();
-    for (const socket of sockets.clients) socket.terminate();
-    sockets.close(); backend.closeAllConnections(); central.closeAllConnections();
-    await Promise.all([new Promise(r => backend.close(r)), new Promise(r => central.close(r))]);
-    rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    try { await stopHost(); } finally {
+      for (const socket of sockets.clients) socket.terminate();
+      sockets.close(); backend.closeAllConnections(); central.closeAllConnections();
+      await Promise.all([new Promise(r => backend.close(r)), new Promise(r => central.close(r))]);
+      rmSync(home, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
+    }
   });
   await startEngine();
   let cookie, csrf;

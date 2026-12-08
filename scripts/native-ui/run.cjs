@@ -24,6 +24,7 @@ async function nativeDrop(paths,selector){
  fs.writeFileSync(request,JSON.stringify({...point,paths,screenX:Math.round(point.screenX+point.x+(point.outerW-point.innerW)/2),screenY:Math.round(point.screenY+point.y+point.outerH-point.innerH-(point.outerW-point.innerW)/2)}));
  if(isWindows)execFileSync('powershell.exe',['-NoProfile','-STA','-File',path.join(__dirname,'drop-windows.ps1'),'-RequestFile',request,'-ResultFile',result],{timeout:20000,stdio:'inherit'});
  else execFileSync('python3',[path.join(__dirname,'drop-linux.py'),request,result],{timeout:20000,stdio:'inherit'});
+ await sleep(500);
  fs.writeFileSync(request+'.after',JSON.stringify(await evaluate('return {calls:window.__nativeDropCalls,frames:[...document.querySelectorAll("iframe")].map(f=>({events:f.contentWindow.__nativeObserved||[],socket:String(f.contentWindow.WebSocket)}))}'),null,2));
  const outcome=JSON.parse(fs.readFileSync(result));assert.ok(isWindows?outcome.effect==='Copy':outcome.action!==0,JSON.stringify(outcome));
 }
