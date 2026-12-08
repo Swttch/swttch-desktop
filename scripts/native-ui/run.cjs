@@ -17,6 +17,7 @@ function record(name,details={}){steps.push({name,passed:true,...details});fs.wr
 async function nativeDrop(paths,selector){
  await element(selector);
  await evaluate(`if(!window.__nativeDropWrapped){const original=window.__swttchNativeDrop;window.__nativeDropCalls=[];window.__swttchNativeDrop=function(entries,position){const row={entries,position,hit:document.elementFromPoint(position.x,position.y)?.outerHTML.slice(0,300),modal:!!document.querySelector('dialog[open][aria-labelledby="project-dialog-title"]')};window.__nativeDropCalls.push(row);try{return original(entries,position);}catch(e){row.error=String(e);throw e;}};window.__nativeDropWrapped=true;}`);
+ const beforeCalls=await evaluate('return window.__nativeDropCalls.length');
  const point=await evaluate('const e=document.querySelector(arguments[0]);if(!e)throw Error("Missing drop target");const r=e.getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),screenX:window.screenX,screenY:window.screenY,outerH:outerHeight,innerH:innerHeight,outerW:outerWidth,innerW:innerWidth,dpr:devicePixelRatio}',[selector]);
  const request=path.join(evidence,'drop-'+steps.length+'.json'),result=request+'.result';
  fs.writeFileSync(request+'.bridge',JSON.stringify(await evaluate('return {hit:document.elementFromPoint(arguments[0],arguments[1])?.outerHTML.slice(0,500),bridge:typeof window.__swttchNativeDrop,frames:[...document.querySelectorAll("iframe")].map(f=>({url:f.src,socket:String(f.contentWindow.WebSocket),events:f.contentWindow.__nativeObserved||[]}))}',[point.x,point.y]),null,2));
@@ -24,6 +25,8 @@ async function nativeDrop(paths,selector){
  fs.writeFileSync(request,JSON.stringify({...point,paths,pid:appChild?.pid,screenX:Math.round(point.screenX+point.x+(point.outerW-point.innerW)/2),screenY:Math.round(point.screenY+point.y+point.outerH-point.innerH-(point.outerW-point.innerW)/2)}));
  if(isWindows)execFileSync('powershell.exe',['-NoProfile','-STA','-File',path.join(__dirname,'drop-windows.ps1'),'-RequestFile',request,'-ResultFile',result],{timeout:20000,stdio:'inherit'});
  else execFileSync('python3',[path.join(__dirname,'drop-linux.py'),request,result],{timeout:20000,stdio:'inherit'});
+ await until(()=>evaluate('return window.__nativeDropCalls.length>arguments[0]',[beforeCalls]),'actual native drop callback');
+ assert.deepEqual(await evaluate('return window.__nativeDropCalls.at(-1).entries.map(e=>e.path)'),paths,'OS source paths arrive without loss');
  await sleep(500);
  fs.writeFileSync(request+'.after',JSON.stringify(await evaluate('return {calls:window.__nativeDropCalls,frames:[...document.querySelectorAll("iframe")].map(f=>({events:f.contentWindow.__nativeObserved||[],socket:String(f.contentWindow.WebSocket)}))}'),null,2));
  const outcome=JSON.parse(fs.readFileSync(result));assert.ok(isWindows?outcome.effect==='Copy':outcome.action!==0,JSON.stringify(outcome));
@@ -66,11 +69,19 @@ async function main(){
  record('project-dialog-open');
  const project=path.join(home,'한글 project & space');fs.mkdirSync(project);
  const invalid=path.join(home,'not-a-project.txt');fs.writeFileSync(invalid,'not a folder');
- await nativeDrop([invalid],'dialog button');await until(()=>evaluate('return document.querySelector("dialog [role=alert]")?.textContent.includes("Drop one folder")'),'reject file as project');record('native-os-file-rejected-as-project');
- const another=path.join(home,'second folder');fs.mkdirSync(another);await nativeDrop([project,another],'dialog button');await until(()=>evaluate('return document.querySelector("dialog [role=alert]")?.textContent.includes("Drop one folder")'),'reject multiple project folders');record('native-os-multiple-project-folders-rejected');
- await nativeDrop([project],'dialog button');
- await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'native OS folder path in project dialog');
- record('native-os-folder-drop',{path:project});await snapshot('04-native-folder-drop');
+ async function projectDrop(name,paths,check){
+  try{await nativeDrop(paths,'dialog button');await until(check,name);record(name);}
+  catch(error){failures.push({case:name,error:error.message});await snapshot('project-drop-failure-'+failures.length);fs.writeFileSync(path.join(evidence,'case-failures.json'),JSON.stringify(failures,null,2));}
+ }
+ await projectDrop('native-os-file-rejected-as-project',[invalid],()=>evaluate('return document.querySelector("dialog [role=alert]")?.textContent.includes("Drop one folder")'));
+ const another=path.join(home,'second folder');fs.mkdirSync(another);
+ await projectDrop('native-os-multiple-project-folders-rejected',[project,another],()=>evaluate('return document.querySelector("dialog [role=alert]")?.textContent.includes("Drop one folder")'));
+ await projectDrop('native-os-folder-drop',[project],()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]));
+ if(!(await evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]))){
+  const picker=nativeAction('choose-folder',project);await click('dialog button');await picker;
+  await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'native folder picker fallback after failed drop source');record('project-folder-chosen-through-native-picker');
+ }
+ await snapshot('04-native-folder-drop');
  await button('Add project');await until(()=>evaluate('return !document.querySelector("dialog[open]")'),'saved project');
  record('project-created-through-ui');await snapshot('05-project-open');
  await button('New chat');
