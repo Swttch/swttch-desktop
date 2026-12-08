@@ -15,6 +15,7 @@ case "$COMMAND" in
   native-ui-cli) [[ "${GITHUB_ACTIONS:-}" == true ]] || { echo "Disposable runner required" >&2; exit 1; }; npm install --prefix "$ROOT/artifacts/native-ui/cli" @anthropic-ai/claude-code@2.1.337 ;;
   native-ui-guards) node --test "$ROOT/test/contracts/native-ui-runner.test.cjs" ;;
   native-ui) node "$ROOT/scripts/native-ui/run.cjs" ;;
+  native-ui-macos-drop) node "$ROOT/scripts/native-ui/macos-drop.cjs" ;;
   installed-smoke) node "$ROOT/scripts/probe-installed-app.cjs" ;;
   host-smoke) node "$ROOT/scripts/probe-rust-host.cjs" ;;
   host-build) pnpm --dir "$ROOT" run host:build "$@" ;;

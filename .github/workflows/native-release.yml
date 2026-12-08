@@ -215,7 +215,11 @@ jobs:
       - name: Refuse personal desktop automation
         run: bash ./scripts/build.sh native-ui-guards
       - name: Official Claude CLI for deterministic model endpoint
+        if: runner.os != 'macOS'
         run: bash ./scripts/build.sh native-ui-cli
+      - name: macOS AppKit drop boundary
+        if: runner.os == 'macOS'
+        run: bash ./scripts/build.sh native-ui-macos-drop
       - name: Linux installed native UI
         if: runner.os == 'Linux'
         run: dbus-run-session -- xvfb-run -a -s "-screen 0 1920x1080x24" bash -c 'dbus-update-activation-environment DISPLAY XAUTHORITY; openbox > artifacts/native-ui-evidence/openbox.log 2>&1 & bash ./scripts/build.sh native-ui'

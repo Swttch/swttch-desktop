@@ -11,3 +11,10 @@ test('installed-package startup verification refuses personal desktop use even w
   assert.equal(result.status,1);assert.match(result.stderr,/requires a disposable GitHub runner/);
  }
 });
+
+test('macOS AppKit drop verification refuses personal desktop use',()=>{
+ for(const flag of ['', 'false']){
+  const result=spawnSync(process.execPath,[resolve(__dirname,'../../scripts/native-ui/macos-drop.cjs')],{env:{...process.env,GITHUB_ACTIONS:flag},encoding:'utf8',timeout:5000});
+  assert.equal(result.status,1);assert.match(result.stderr,/requires a disposable macOS GitHub runner/);
+ }
+});
