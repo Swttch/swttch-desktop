@@ -61,8 +61,16 @@ elif action == 'cancel-picker':
     time.sleep(.5)
 elif action in ('close-no','close-yes'):
     windows=run('xdotool','search','--onlyvisible','--name','^Swttch$').splitlines()
-    run('xdotool','windowactivate','--sync',windows[0]);run('xdotool','key','alt+F4');time.sleep(1)
+    run('xdotool','windowactivate','--sync',windows[0]);run('xdotool','key','alt+F4')
+    deadline=time.time()+15
+    while time.time()<deadline:
+        dialogs=run('xdotool','search','--onlyvisible','--name','^Swttch$').splitlines()
+        if len(dialogs)>1: break
+        time.sleep(.1)
+    else: raise RuntimeError('Native quit confirmation did not open')
+    run('xdotool','windowactivate','--sync',dialogs[-1]);time.sleep(.2)
     run('xdotool','key','Escape' if action=='close-no' else 'Return')
+    print('NATIVE_QUIT_DIALOG '+dialogs[-1]+' '+action)
 else: raise RuntimeError('Unknown native action')
 from gi.repository import Gdk
 root=Gdk.get_default_root_window()
