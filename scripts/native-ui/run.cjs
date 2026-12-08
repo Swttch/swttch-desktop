@@ -31,7 +31,7 @@ async function nativeAction(action,text=''){
 async function frame(enter=true){await command('POST','/frame',{id:enter?await element('iframe'):null});}
 async function keys(selector,text){const e=id(await element(selector));await command('POST','/element/'+e+'/value',{text,value:Array.from(text)});}
 async function contextMenu(selector){const e=await element(selector);await command('POST','/actions',{actions:[{type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:[{type:'pointerMove',origin:e,x:0,y:0},{type:'pointerDown',button:2},{type:'pointerUp',button:2}]}]});await command('DELETE','/actions');}
-async function optionalButton(label){const e=await evaluate('return [...document.querySelectorAll("button")].find(b=>b.getClientRects().length&&(b.textContent.trim()===arguments[0]||b.getAttribute("aria-label")===arguments[0]))',[label]);if(e)await command('POST','/element/'+id(e)+'/click',{});}
+async function optionalButton(label){const e=await evaluate('return [...document.querySelectorAll("button")].find(b=>b.getClientRects().length&&(b.textContent.trim()===arguments[0]||b.getAttribute("aria-label")===arguments[0])&&(()=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})())',[label]);if(e)await command('POST','/element/'+id(e)+'/click',{});}
 async function main(){
  const assets=path.join(root,'artifacts/native-ui'),files=fs.readdirSync(assets);let executable;
  if(isWindows){const install=path.join(home,'app');execFileSync(path.join(assets,files.find(f=>f.endsWith('.exe'))),['/S','/D='+install],{stdio:'inherit',timeout:180000,windowsHide:true});fs.writeFileSync(path.join(evidence,'installed-files.json'),JSON.stringify(fs.readdirSync(install)));executable=require('../installed-executable.cjs').installedExecutable(install);}
@@ -68,7 +68,7 @@ async function main(){
  await until(()=>evaluate('return [...document.querySelectorAll("iframe")].some(f=>f.contentDocument?.querySelector("[contenteditable]:not([contenteditable=false]),textarea"))'),'chat composer',45000);
  await snapshot('06-chat-composer');record('bundled-chat-webview-loaded');
  await frame();
- for(const label of ['Dismiss','Decline','Close','Close','Close'])await optionalButton(label);
+ await sleep(2500);for(const label of ['Close','Close','Close','Decline','Dismiss']){await optionalButton(label);await sleep(250);}
  await snapshot('07-chat-ready');
  const composer='[contenteditable]:not([contenteditable=false])';
  await click(composer);await keys(composer,'NATIVE_FULL_FLOW\uE007');

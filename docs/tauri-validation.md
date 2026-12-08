@@ -76,8 +76,19 @@ The stricter installed-runtime probe now requires the packaged Node/plugin backe
 
 ## 0.1.2 automated release result — 2026-12-01
 
-The immutable release source is `facc7be`. Both [Windows](https://github.com/Swttch/swttch-desktop/actions/runs/46508120645) and [Linux](https://github.com/Swttch/swttch-desktop/actions/runs/46508125202) passed 213 retained reference tests, 281 shared contracts, eight Rust units, optimized native packaging, and actual installed-app startup with the packaged plugin backend reporting 0.39.1. The Windows terminal case now observes its final Unicode output and exit event. The Linux virtual desktop uses an isolated DBus session.
+The immutable release source is `facc7be`. Both [Windows](https://github.com/Swttch/swttch-desktop/actions/runs/46508120645) and [Linux](https://github.com/Swttch/swttch-desktop/actions/runs/46508125202) passed 213 retained reference tests, 281 shared contracts, eight Rust units, optimized native packaging, and a packaged-runtime probe reporting plugin backend 0.39.1. The Windows probe was later found to select `swttch-desktop-host.exe`, not the GUI; its result does not establish Windows GUI startup. Linux did launch the installed GUI. The Windows terminal case now observes its final Unicode output and exit event. The Linux virtual desktop uses an isolated DBus session.
 
 The macOS optimized `.app` passed 281 contracts using its actual bundled Rust host, all eight local Rust units, desktop-feature Clippy, strict ad-hoc code sealing, and actual bundled Node/plugin backend startup in an isolated temporary profile without a user-screen interaction. The official online plugin runtime update was separately exercised earlier; it is distinct from bundled-runtime startup.
 
 The final migration inventory still reports exactly three pending acceptance areas: actual native OS drop, complete Windows native workflow, and complete Linux native workflow. The installation/startup checks above do not replace those observations. No all-platform final cutover or trusted publisher signing/notarization is claimed. The public downloads are explicitly early access. The additional Windows landing-rendering test was added after its existing UI implementation, not labeled as test-first development.
+
+
+## Native acceptance audit, 2026-12-08
+
+The earlier Windows installer probe selected the first non-uninstaller executable and therefore launched the headless host. That claim is withdrawn as GUI evidence. The probe now requires the exact `swttch-desktop.exe` executable; a regression test rejects a sidecar-only installation.
+
+Disposable hosted WebDriver run [48006899568](https://github.com/Swttch/swttch-desktop/actions/runs/48006899568) exercised the installed Linux GUI, email sign-in against a local auth fixture, invalid file rejection, actual GTK/Xdnd folder drop with a Unicode/space/ampersand path, project creation and chat WebView loading. This is not yet complete chat acceptance: the snapshot initially shows a disabled composer.
+
+The same run launched the real Windows GUI and reproduced a bundled Node 24.3.0 `EISDIR` failure. Its `bundled-node-paths.json` proves the ordinary entry path resolves successfully while `\\?\C:\...` fails. Candidate 0.1.3 normalizes subprocess resource paths with `dunce::simplified`. The settings startup regression also exposed an unauthorized legacy-settings initialization before sign-in; migration now runs after an active account is established without relaxing backend authorization. Settings/installer/runner/onboarding focused tests passed 21 cases. Local full reference tests encounter newer parent plugin settings absent from the pinned release source; hosted release tests use the actual production parent revision.
+
+Full Windows/Linux workflows, native picker, chat attachments, CLI tools, terminal, split layout, settings and quit/restart acceptance remain pending until their actual UI results are recorded. Local authentication/model endpoints are deterministic external-service fixtures, not evidence of production OAuth or a paid model request. No personal desktop or Windows laptop is used.
