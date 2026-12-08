@@ -13,7 +13,10 @@ public class NativeWindowActions{
 '@
 if($Action -eq 'close-no' -or $Action -eq 'close-yes'){[NativeWindowActions]::Close()}
 if($Action -eq 'choose-folder'){
- Start-Sleep -Milliseconds 600
+ $until=(Get-Date).AddSeconds(15)
+ do { $dialogs=[System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,[System.Windows.Automation.Condition]::TrueCondition);$ready=@($dialogs | Where-Object { $_.Current.ClassName -eq "#32770" }).Count -gt 0;if(!$ready){Start-Sleep -Milliseconds 100} } while(!$ready -and (Get-Date) -lt $until)
+ if(!$ready){throw "Native folder dialog not found"}
+ Start-Sleep -Milliseconds 300
  [System.Windows.Forms.Clipboard]::SetText($Text)
  [System.Windows.Forms.SendKeys]::SendWait('^l');Start-Sleep -Milliseconds 100
  [System.Windows.Forms.SendKeys]::SendWait('^v');[System.Windows.Forms.SendKeys]::SendWait('{ENTER}');Start-Sleep -Milliseconds 500
