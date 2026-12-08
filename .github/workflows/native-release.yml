@@ -174,7 +174,7 @@ jobs:
           fi
       - name: Linux virtual desktop and native WebDriver
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 at-spi2-core openbox webkit2gtk-driver xdotool xclip python3-gi gir1.2-gtk-3.0
+        run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 at-spi2-core openbox webkit2gtk-driver xdotool xclip python3-gi python3-pyatspi gir1.2-gtk-3.0
       - name: Matching Windows WebView driver
         if: runner.os == 'Windows'
         shell: pwsh

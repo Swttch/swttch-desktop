@@ -13,8 +13,29 @@ if action == 'choose-folder':
     subprocess.run(['xclip','-selection','clipboard'], input=sys.argv[2].encode(),check=True)
     run('xdotool','key','ctrl+l');run('xdotool','key','ctrl+a');time.sleep(.2)
     run('xdotool','key','ctrl+v');time.sleep(.4);run('xdotool','key','Return');time.sleep(3)
-    geometry=dict(line.split('=',1) for line in run('xdotool','getwindowgeometry','--shell',picker).splitlines() if '=' in line)
-    run('xdotool','mousemove','--window',picker,str(int(geometry['WIDTH'])-50),str(int(geometry['HEIGHT'])-26));run('xdotool','click','1');time.sleep(.5)
+    import pyatspi, json
+    def descendants(node,depth=0):
+        if depth>12: return
+        yield node
+        for child in node:
+            yield from descendants(child,depth+1)
+    def controls():
+        return [n for app in pyatspi.Registry.getDesktop(0) for n in descendants(app) if n.getRoleName() in ('text','push button','dialog','file chooser','frame')]
+    nodes=controls()
+    dump=[{'name':n.name,'role':n.getRoleName(),'enabled':n.getState().contains(pyatspi.STATE_ENABLED),'actions':[n.queryAction().getName(i) for i in range(n.queryAction().nActions)] if n.getRoleName() in ('push button','text') else []} for n in nodes]
+    with open(os.path.join(os.getcwd(),'artifacts/native-ui-evidence','native-picker-controls.json'),'w') as f: json.dump(dump,f,ensure_ascii=False,indent=2)
+    selects=[n for n in nodes if n.getRoleName()=='push button' and n.name in ('Select','_Select')]
+    if not selects: raise RuntimeError('Native Select button not accessible')
+    button=selects[-1]
+    if not button.getState().contains(pyatspi.STATE_ENABLED):
+        entries=[n for n in nodes if n.getRoleName()=='text' and n.getState().contains(pyatspi.STATE_EDITABLE)]
+        for entry in entries:
+            try:
+                if entry.queryText().getText(0,-1).startswith('/'):
+                    entry.queryEditableText().setTextContents(sys.argv[2]);entry.queryComponent().grabFocus();run('xdotool','key','Return');time.sleep(2);break
+            except Exception: pass
+    if not button.getState().contains(pyatspi.STATE_ENABLED): raise RuntimeError('Native Select button stays disabled')
+    button.queryAction().doAction(0);time.sleep(.5)
 elif action in ('close-no','close-yes'):
     windows=run('xdotool','search','--onlyvisible','--name','^Swttch$').splitlines()
     run('xdotool','windowactivate','--sync',windows[0]);run('xdotool','key','alt+F4');time.sleep(1)
