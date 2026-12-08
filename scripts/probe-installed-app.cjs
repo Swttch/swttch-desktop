@@ -6,7 +6,8 @@ const { tmpdir } = require('node:os');
 const { once } = require('node:events');
 async function main() {
  if (process.env.GITHUB_ACTIONS !== 'true' || !['darwin','win32','linux'].includes(process.platform)) throw new Error('Installed-app smoke requires a disposable GitHub runner');
- const root=resolve(__dirname,'..'), home=mkdtempSync(join(tmpdir(),'swttch-installed-'));
+ // macOS /var is an alias of /private/var; Tauri intentionally rejects a symlinked executable path.
+ const root=resolve(__dirname,'..'), home=require('node:fs').realpathSync(mkdtempSync(join(tmpdir(),'swttch-installed-')));
  const directory=join(root,'artifacts/release');
  const metadata=JSON.parse(readFileSync(join(directory,`${{darwin:'macos',win32:'windows',linux:'linux'}[process.platform]}-${process.arch}.json`)));
  let executable, child;
