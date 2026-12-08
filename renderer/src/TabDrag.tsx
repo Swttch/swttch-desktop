@@ -1,9 +1,10 @@
 import { t, useShellTranslation } from './i18n';
 import { panelDropEdge, type PanelDropEdge } from '../../src/workspace-layout.mjs';
 import { useRef, useState, type ReactNode } from 'react';
-import { useDrag, useDrop } from 'react-dnd';
+import { useDrag, useDrop, useDragLayer } from 'react-dnd';
 
 const TAB_DRAG = 'swttch-workspace-tab';
+export function useWorkspaceTabDragging() { return useDragLayer(monitor => monitor.isDragging() && monitor.getItemType() === TAB_DRAG); }
 type DraggedTab = { id: string };
 
 export function DraggableTab({ id, disabled, children }: { id: string; disabled: boolean; children: ReactNode }) { useShellTranslation();

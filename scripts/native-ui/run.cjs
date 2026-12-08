@@ -11,7 +11,7 @@ async function element(selector){return until(()=>command('POST','/element',{usi
 const id=element=>element['element-6066-11e4-a52e-4f735466cecf'];
 async function click(selector){await command('POST','/element/'+id(await element(selector))+'/click',{});}
 async function fill(selector,text){const e=id(await element(selector));await command('POST','/element/'+e+'/clear',{});await command('POST','/element/'+e+'/value',{text,value:Array.from(text)});}
-async function button(text){const e=await until(()=>evaluate('return [...document.querySelectorAll("button")].find(b=>b.getClientRects().length&&(b.textContent.trim()===arguments[0]||b.getAttribute("aria-label")===arguments[0]))',[text]),'button '+text);await command('POST','/element/'+id(e)+'/click',{});}
+async function button(text){const e=await until(()=>evaluate('return [...document.querySelectorAll("button")].find(b=>b.getClientRects().length&&([...b.childNodes].filter(n=>n.nodeName!=="KBD").map(n=>n.textContent).join("").trim()===arguments[0]||b.getAttribute("aria-label")===arguments[0]))',[text]),'button '+text);await command('POST','/element/'+id(e)+'/click',{});}
 async function snapshot(name){if(!session)return;try{const image=await command('GET','/screenshot');fs.writeFileSync(path.join(evidence,name+'.png'),Buffer.from(image,'base64'));fs.writeFileSync(path.join(evidence,name+'.json'),JSON.stringify(await evaluate(`return {url:location.href,text:document.body.innerText,buttons:[...document.querySelectorAll("button")].map(b=>({text:b.textContent,aria:b.getAttribute("aria-label"),title:b.title})),inputs:[...document.querySelectorAll("input,textarea")].map(e=>({type:e.type,placeholder:e.placeholder})),frames:[...document.querySelectorAll("iframe")].map(f=>({src:f.src,text:f.contentDocument?.body.innerText,editors:[...f.contentDocument?.querySelectorAll('[contenteditable],textarea,input')||[]].map(e=>({tag:e.tagName,editable:e.getAttribute('contenteditable'),aria:e.getAttribute('aria-label'),placeholder:e.getAttribute('data-placeholder')})),buttons:[...f.contentDocument?.querySelectorAll('button')||[]].filter(b=>b.getClientRects().length).map(b=>({text:b.textContent,aria:b.getAttribute('aria-label')}))}))}`),null,2));}catch(error){console.log('Snapshot:',error.message);}}
 function record(name,details={}){steps.push({name,passed:true,...details});fs.writeFileSync(path.join(evidence,'results.json'),JSON.stringify({platform:process.platform,release:process.env.NATIVE_UI_RELEASE,steps},null,2));console.log('NATIVE_UI_PASS '+name);}
 async function nativeDrop(paths,selector){
@@ -36,7 +36,7 @@ async function nativeAction(action,text=''){
 async function frame(enter=true){await command('POST','/frame',{id:enter?await element('iframe'):null});}
 async function keys(selector,text){const e=id(await element(selector));await command('POST','/element/'+e+'/value',{text,value:Array.from(text)});}
 async function contextMenu(selector){const e=await element(selector);await command('POST','/actions',{actions:[{type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:[{type:'pointerMove',origin:e,x:0,y:0},{type:'pointerDown',button:2},{type:'pointerUp',button:2}]}]});await command('DELETE','/actions');}
-async function optionalButton(label){const e=await evaluate('return [...document.querySelectorAll("button")].find(b=>b.getClientRects().length&&(b.textContent.trim()===arguments[0]||b.getAttribute("aria-label")===arguments[0])&&(()=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})())',[label]);if(e)await command('POST','/element/'+id(e)+'/click',{});}
+async function optionalButton(label){const e=await evaluate('return [...document.querySelectorAll("button")].find(b=>b.getClientRects().length&&([...b.childNodes].filter(n=>n.nodeName!=="KBD").map(n=>n.textContent).join("").trim()===arguments[0]||b.getAttribute("aria-label")===arguments[0])&&(()=>{const r=b.getBoundingClientRect();return b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))})())',[label]);if(e)await command('POST','/element/'+id(e)+'/click',{});}
 async function main(){
  const assets=path.join(root,'artifacts/native-ui'),files=fs.readdirSync(assets);let executable;
  if(isWindows){const install=path.join(home,'app');execFileSync(path.join(assets,files.find(f=>f.endsWith('.exe'))),['/S','/D='+install],{stdio:'inherit',timeout:180000,windowsHide:true});fs.writeFileSync(path.join(evidence,'installed-files.json'),JSON.stringify(fs.readdirSync(install)));executable=require('../installed-executable.cjs').installedExecutable(install);}
@@ -67,6 +67,7 @@ async function main(){
  const project=path.join(home,'한글 project & space');fs.mkdirSync(project);
  const invalid=path.join(home,'not-a-project.txt');fs.writeFileSync(invalid,'not a folder');
  await nativeDrop([invalid],'dialog button');await until(()=>evaluate('return document.querySelector("dialog [role=alert]")?.textContent.includes("Drop one folder")'),'reject file as project');record('native-os-file-rejected-as-project');
+ const another=path.join(home,'second folder');fs.mkdirSync(another);await nativeDrop([project,another],'dialog button');await until(()=>evaluate('return document.querySelector("dialog [role=alert]")?.textContent.includes("Drop one folder")'),'reject multiple project folders');record('native-os-multiple-project-folders-rejected');
  await nativeDrop([project],'dialog button');
  await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'native OS folder path in project dialog');
  record('native-os-folder-drop',{path:project});await snapshot('04-native-folder-drop');
@@ -88,7 +89,7 @@ async function main(){
  for(const file of [attachment,project,image]){
   try {
    await nativeDrop([file],'iframe');await frame();
-   await until(()=>evaluate('return document.body.innerText.includes(arguments[0])',[path.basename(file)]),'dropped attachment '+path.basename(file),10000);
+   await until(()=>evaluate('return document.body.innerText.includes(arguments[0])||[...document.querySelectorAll("img[alt],button[aria-label],button[title]")].some(e=>[e.alt,e.getAttribute("aria-label"),e.title].some(v=>v?.includes(arguments[0])))',[path.basename(file)]),'dropped attachment '+path.basename(file),10000);
    record('native-chat-drop',{path:file});await snapshot('09-attachment-'+steps.length);
   }catch(error){failures.push({case:'native-chat-drop',path:file,error:error.message});await snapshot('09-drop-failed-'+path.basename(file));fs.writeFileSync(path.join(evidence,'case-failures.json'),JSON.stringify(failures,null,2));}
   finally{await frame(false);}

@@ -1009,8 +1009,12 @@
         "test/contracts/product.test.cjs",
         "test/tab-drag.test.cjs"
       ],
-      "sha256": "63035bfbbb77a633a644f1afa6af2b720c01f11dd09a4888d533a4d32a51fab9",
-      "assessment": "Shared renderer/helper implementation retained. This reference suite runs unchanged against that shared code; Rust service boundary is exercised separately."
+      "sha256": "ccab1eddd193a26003de42545fc0918f9e1c8806434a63cf010bda5da42bc78e",
+      "assessment": "Shared renderer/helper implementation retained. This reference suite runs unchanged against that shared code; Rust service boundary is exercised separately.",
+      "nativeDropReview": {
+        "previousSha256": "63035bfbbb77a633a644f1afa6af2b720c01f11dd09a4888d533a4d32a51fab9",
+        "reason": "Retain panel-transfer assertions and add observed native OS file overlay regression; native files leave chat uncovered while workspace-tab drags retain panel targets."
+      }
     },
     "terminal-manager.test.cjs": {
       "status": "verified",
