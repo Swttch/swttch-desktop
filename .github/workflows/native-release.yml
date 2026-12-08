@@ -23,7 +23,7 @@ on:
         type: string
         default: ''
 concurrency:
-  group: ${{ inputs.ui_release != '' && 'ui' || inputs.artifact_run != '' && 'installed' || 'native' }}-${{ github.ref }}-${{ inputs.platform || 'all' }}
+  group: ${{ inputs.ui_release != '' && 'ui' || inputs.artifact_run != '' && 'installed' || 'native' }}-${{ github.ref }}-${{ inputs.platform || 'all' }}-${{ inputs.macos_runner || 'default' }}
   cancel-in-progress: true
 permissions:
   contents: read
@@ -224,7 +224,11 @@ jobs:
         run: bash ./scripts/build.sh native-ui-cli
       - name: macOS AppKit drop boundary
         if: runner.os == 'macOS'
-        run: bash ./scripts/build.sh native-ui-macos-drop
+        run: |
+          mkdir -p artifacts/release
+          cp artifacts/native-ui/* artifacts/release/
+          bash ./scripts/build.sh installed-smoke
+          bash ./scripts/build.sh native-ui-macos-drop
       - name: Linux installed native UI
         if: runner.os == 'Linux'
         run: dbus-run-session -- xvfb-run -a -s "-screen 0 1920x1080x24" bash -c 'dbus-update-activation-environment DISPLAY XAUTHORITY; openbox > artifacts/native-ui-evidence/openbox.log 2>&1 & bash ./scripts/build.sh native-ui'
