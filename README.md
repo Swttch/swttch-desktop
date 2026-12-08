@@ -69,7 +69,7 @@ The native release workflow runs on separate GitHub runners for macOS, Windows a
 
 ## Verification and documentation
 
-The [migration inventory](docs/tauri-migration-status.json), [migration guide](docs/tauri-migration.md), and [validation record](docs/tauri-validation.md) distinguish shared contracts, actual native/browser observations and outstanding checks. Local macOS validation does not establish Windows/Linux support. Actual OS drag-and-drop verification is still outstanding; native picker selection and the drop transport/byte-preservation tests are separately recorded.
+The [migration inventory](docs/tauri-migration-status.json), [migration guide](docs/tauri-migration.md), and [validation record](docs/tauri-validation.md) distinguish shared contracts, actual native/browser observations and outstanding checks. The 0.1.3 Windows and Linux installers each passed 24 native workflow steps, including OS drops, CLI/file tools, terminals and quit/restart restoration. Actual AppKit drops through the shipped macOS executable and bridge passed in a fixture document; this is separate from a complete React workflow. Authentication/model services in these hosted checks use deterministic local fixtures. Publisher signing and Apple notarization remain outstanding.
 
 - [Core principles](docs/core-principles.md)
 - [Design system](DESIGN.md) and [UI playbook](docs/design-playbook.md)

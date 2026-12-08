@@ -24,7 +24,7 @@ Run every build/test through `bash ./scripts/build.sh`. `host-test` builds curre
 
 Most port behavior and regression fixes were developed through observed Red → Green runs, including API hosting/persistence, original metadata, GUI command discovery, file selection and logout authorization. Some additional coverage was written after implementation, including the delegated package/tunnel and email-recovery cases and two native bridge VM cases. Those checks are not retrospectively labeled TDD.
 
-See [the validation record](tauri-validation.md) for actual native/browser observations and limits. Windows/Linux native workflows, signed distribution, and actual OS drag-and-drop remain unverified. Native attachment selection and Rust/JavaScript drop transport tests have separate evidence. These outstanding checks prevent declaring complete cross-platform acceptance.
+See [the validation record](tauri-validation.md) for actual native/browser observations and limits. Final 0.1.3 Windows/Linux installers passed their 24-step native workflows with local member/model fixtures. Actual OS drops passed over Windows OLE, Linux Xdnd and macOS AppKit. The additional macOS check uses the exact shipped executable and bridge with a fixture document, rather than claiming a new complete React workflow. The migration acceptance inventory passes; publisher signing and Apple notarization remain separate outstanding distribution work.
 
 ## Reproduction
 
