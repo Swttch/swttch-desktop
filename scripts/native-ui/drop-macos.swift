@@ -19,7 +19,8 @@ class SourceView: NSView, NSDraggingSource {
     }
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation { .copy }
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
-        let data = try! JSONSerialization.data(withJSONObject: ["operation": operation.rawValue, "paths": paths])
+        let urls = session.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: nil) as? [NSURL] ?? []
+        let data = try! JSONSerialization.data(withJSONObject: ["operation": operation.rawValue, "paths": paths, "pasteboardPaths": urls.compactMap { $0.path }])
         try! data.write(to: URL(fileURLWithPath: resultFile))
         application.terminate(nil)
     }
