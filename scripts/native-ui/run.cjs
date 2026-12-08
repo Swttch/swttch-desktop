@@ -103,8 +103,11 @@ async function main(){
  await contextMenu('[role=tab][aria-selected=true]');await button('Split horizontally');await until(()=>evaluate('return document.querySelectorAll("[data-panel-id]").length===2'),'horizontal split');
  await contextMenu('[data-active-panel=true] [role=tab][aria-selected=true]');await button('Split vertically');await until(()=>evaluate('return document.querySelectorAll("[data-panel-id]").length===3'),'nested vertical split');record('nested-workspace-splits');await snapshot('12-splits');
   await button('Add project');await element('dialog[open]');
- const pickerAction=nativeAction('choose-folder',project);await click('dialog button');await pickerAction;
- await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'OS native folder picker result');record('native-os-folder-picker');await snapshot('14-native-picker');await button('Cancel');
+ try {
+  const pickerAction=nativeAction('choose-folder',project);await click('dialog button');await pickerAction;
+  await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'OS native folder picker result');record('native-os-folder-picker');await snapshot('14-native-picker');
+ }catch(error){failures.push({case:'native-os-folder-picker',error:error.message});await snapshot('14-picker-failed');await nativeAction('cancel-picker');}
+ await until(()=>evaluate('return !document.querySelector("dialog button[disabled]")'),'picker request completed');await button('Cancel');
  await button('Clock settings');await snapshot('13-settings');
  await button('Time format');await button('24-hour');
  await until(()=>evaluate('return fetch("/desktop-api/settings").then(r=>r.json()).then(s=>s.values.clock.hourCycle==="24")'),'persisted clock setting');record('native-settings-save');await snapshot('15-settings-saved');

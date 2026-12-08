@@ -11,6 +11,7 @@ public class NativeWindowActions{
  public static void Close(){EnumWindows((h,p)=>{var s=new StringBuilder(512);var c=new StringBuilder(128);GetWindowText(h,s,512);GetClassName(h,c,128);if(s.ToString()=="Swttch"&&c.ToString()!="#32770"){PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);}
 }
 '@
+if($Action -eq 'cancel-picker'){[System.Windows.Forms.SendKeys]::SendWait('{ESC}');exit 0}
 if($Action -eq 'close-no' -or $Action -eq 'close-yes'){[NativeWindowActions]::Close()}
 if($Action -eq 'choose-folder'){
  $until=(Get-Date).AddSeconds(15)

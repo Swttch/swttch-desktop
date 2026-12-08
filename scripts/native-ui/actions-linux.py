@@ -45,6 +45,8 @@ if action == 'choose-folder':
         with open(os.path.join(os.getcwd(),'artifacts/native-ui-evidence','native-picker-after.json'),'w') as f: json.dump([{'name':n.name,'role':n.getRoleName(),'text':n.queryText().getText(0,-1)} for n in controls() if n.getRoleName()=='text'],f,ensure_ascii=False,indent=2)
         raise RuntimeError('Native Select button stays disabled')
     button.queryAction().doAction(0);time.sleep(.5)
+elif action == 'cancel-picker':
+    run('xdotool','key','Escape');time.sleep(.5)
 elif action in ('close-no','close-yes'):
     windows=run('xdotool','search','--onlyvisible','--name','^Swttch$').splitlines()
     run('xdotool','windowactivate','--sync',windows[0]);run('xdotool','key','alt+F4');time.sleep(1)
