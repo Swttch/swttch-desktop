@@ -5,6 +5,7 @@ Add-Type -AssemblyName System.Drawing
 Add-Type -ReferencedAssemblies System.Windows.Forms,System.Drawing -TypeDefinition @'
 using System;using System.IO;using System.Drawing;using System.Windows.Forms;using System.Runtime.InteropServices;using System.Threading.Tasks;using System.Text;
 public class NativeDropSource {
+ [DllImport("user32.dll")]static extern short GetAsyncKeyState(int key);
  [DllImport("user32.dll")]static extern bool SetCursorPos(int x,int y);
  [DllImport("user32.dll")]static extern void mouse_event(uint f,uint x,uint y,uint d,UIntPtr e);
  [DllImport("user32.dll")]static extern bool EnumWindows(EnumProc callback,IntPtr p);delegate bool EnumProc(IntPtr h,IntPtr p);
@@ -26,7 +27,7 @@ public class NativeDropSource {
   var button=new Button{Dock=DockStyle.Fill,Text="Native file source"};form.Controls.Add(button);bool dragging=false;
   Action begin=()=>{if(dragging)return;dragging=true;File.AppendAllText(result+".source"," begin-drag");var data=new DataObject(DataFormats.FileDrop,paths);var effect=button.DoDragDrop(data,DragDropEffects.Copy);File.WriteAllText(result,"{\"protocol\":\"OLE IDataObject/FileDrop\",\"effect\":\""+effect+"\",\"targetX\":"+x+",\"targetY\":"+y+"}");button.Capture=false;form.BeginInvoke((Action)(()=>form.Close()));};
   button.MouseDown+=(sender,args)=>{if(args.Button==MouseButtons.Left)begin();};
-  var starter=new Timer{Interval=100};starter.Tick+=(sender,args)=>{if(!dragging&&Control.MouseButtons==MouseButtons.Left){File.AppendAllText(result+".source"," native-source-timer");begin();}};starter.Start();
+  var starter=new Timer{Interval=100};starter.Tick+=(sender,args)=>{if(!dragging&&(GetAsyncKeyState(1)&0x8000)!=0){File.AppendAllText(result+".source"," native-source-timer");begin();}};starter.Start();
   form.Shown+=(sender,args)=>{form.WindowState=FormWindowState.Normal;ShowWindow(form.Handle,9);SetWindowPos(form.Handle,new IntPtr(-1),20,40,200,120,0x0040);SetForegroundWindow(form.Handle);form.Activate();form.BringToFront();var handle=form.Handle;var start=button.PointToScreen(new Point(80,50));File.AppendAllText(result+".source"," source="+start.X+","+start.Y);Task.Run(async()=>{await Task.Delay(500);ShowWindow(handle,5);SetWindowPos(handle,new IntPtr(-1),20,40,200,120,0x0040);SetForegroundWindow(handle);File.AppendAllText(result+".source"," visible="+IsWindowVisible(handle));Capture(result+".before.png");SetCursorPos(start.X,start.Y);mouse_event(2,0,0,0,UIntPtr.Zero);await Task.Delay(200);SetCursorPos(start.X+20,start.Y+10);await Task.Delay(300);for(int i=1;i<=20;i++){SetCursorPos(start.X+20+(x-start.X-20)*i/20,start.Y+10+(y-start.Y-10)*i/20);await Task.Delay(25);}await Task.Delay(300);mouse_event(4,0,0,0,UIntPtr.Zero);});};
   var timer=new Timer{Interval=12000};timer.Tick+=(sender,args)=>{Capture(result+".timeout.png");File.AppendAllText(result+".source"," timeout dragging="+dragging+" buttons="+Control.MouseButtons);mouse_event(4,0,0,0,UIntPtr.Zero);form.Close();};timer.Start();Application.Run(form);
  }
