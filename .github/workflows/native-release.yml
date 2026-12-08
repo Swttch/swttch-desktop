@@ -68,7 +68,12 @@ jobs:
       - name: Linux system dependencies
         timeout-minutes: 8
         if: runner.os == 'Linux'
-        run: sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 update && sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev xvfb dbus-x11 at-spi2-core
+        run: |
+          # The regional EC2 mirror can stall for minutes per archive on hosted runners.
+          if [[ -f /etc/apt/apt-mirrors.txt ]]; then
+            echo https://archive.ubuntu.com/ubuntu | sudo tee /etc/apt/apt-mirrors.txt > /dev/null
+          fi
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 update && sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev xvfb dbus-x11 at-spi2-core
       - name: Install pinned package manager and dependencies
         run: |
           corepack enable
@@ -134,7 +139,12 @@ jobs:
       - name: Install virtual display
         timeout-minutes: 8
         if: runner.os == 'Linux'
-        run: sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 update && sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 install -y xvfb dbus-x11 at-spi2-core
+        run: |
+          # The regional EC2 mirror can stall for minutes per archive on hosted runners.
+          if [[ -f /etc/apt/apt-mirrors.txt ]]; then
+            echo https://archive.ubuntu.com/ubuntu | sudo tee /etc/apt/apt-mirrors.txt > /dev/null
+          fi
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 update && sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 install -y xvfb dbus-x11 at-spi2-core
       - name: Installed Linux native startup
         if: runner.os == 'Linux'
         run: dbus-run-session -- xvfb-run -a bash ./scripts/build.sh installed-smoke
@@ -184,7 +194,12 @@ jobs:
       - name: Linux virtual desktop and native WebDriver
         timeout-minutes: 8
         if: runner.os == 'Linux'
-        run: sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 update && sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 install -y xvfb dbus-x11 at-spi2-core openbox webkit2gtk-driver xdotool xclip python3-gi python3-pyatspi gir1.2-gtk-3.0
+        run: |
+          # The regional EC2 mirror can stall for minutes per archive on hosted runners.
+          if [[ -f /etc/apt/apt-mirrors.txt ]]; then
+            echo https://archive.ubuntu.com/ubuntu | sudo tee /etc/apt/apt-mirrors.txt > /dev/null
+          fi
+          sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 update && sudo apt-get -o Acquire::Retries=2 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Dpkg::Use-Pty=0 install -y xvfb dbus-x11 at-spi2-core openbox webkit2gtk-driver xdotool xclip python3-gi python3-pyatspi gir1.2-gtk-3.0
       - name: Matching Windows WebView driver
         if: runner.os == 'Windows'
         shell: pwsh
