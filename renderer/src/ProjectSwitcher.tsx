@@ -5,7 +5,7 @@ import { Dropdown } from './Dropdown';
 import { Tooltip } from './Tooltip';
 import { projectBadgeStyle, projectInitials } from './projects/projectBadge';
 
-const nameOf = (project: Project) => project.alias || project.path.replace(/\/$/, '').split('/').pop() || project.path;
+const nameOf = (project: Project) => project.alias || project.path.split(project.path.startsWith('/') ? '/' : /[\\/]/).filter(Boolean).pop() || project.path;
 export function ProjectSwitcher({ projects, selected, disabled, onSelect }: { projects: Project[]; selected?: Project; disabled: boolean; onSelect: (id: number) => void }) { useShellTranslation();
   const close = useRef<(() => void) | null>(null);
   const [search, setSearch] = useState('');
