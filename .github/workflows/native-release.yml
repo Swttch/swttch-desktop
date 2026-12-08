@@ -113,7 +113,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platform == 'windows' && '["windows-2022"]' || inputs.platform == 'linux' && '["ubuntu-24.04"]' || '["ubuntu-24.04","windows-2022"]') }}
+        os: ${{ fromJSON(inputs.platform == 'windows' && '["windows-2022"]' || inputs.platform == 'linux' && '["ubuntu-24.04"]' || inputs.platform == 'macos' && '["macos-15"]' || '["ubuntu-24.04","windows-2022"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:
@@ -139,6 +139,9 @@ jobs:
       - name: Installed Windows native startup
         if: runner.os == 'Windows'
         run: bash ./scripts/build.sh installed-smoke
+      - name: Installed macOS native startup
+        if: runner.os == 'macOS'
+        run: bash ./scripts/build.sh installed-smoke
 
   ui:
     if: inputs.ui_release != ''
@@ -146,7 +149,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.platform == 'windows' && '["windows-2022"]' || inputs.platform == 'linux' && '["ubuntu-24.04"]' || '["ubuntu-24.04","windows-2022"]') }}
+        os: ${{ fromJSON(inputs.platform == 'windows' && '["windows-2022"]' || inputs.platform == 'linux' && '["ubuntu-24.04"]' || inputs.platform == 'macos' && '["macos-15"]' || '["ubuntu-24.04","windows-2022"]') }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     defaults:
