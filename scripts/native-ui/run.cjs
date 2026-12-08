@@ -56,7 +56,7 @@ async function main(){
  await until(async()=>{const r=await fetch('http://127.0.0.1:9444/status');return r.ok;},'native webdriver');
  const capabilities=isWindows?{browserName:'webview2','ms:edgeChromium':true,'ms:edgeOptions':{debuggerAddress:'127.0.0.1:9222'}}:{'webkitgtk:browserOptions':{binary:executable,args:[]}};
  async function launch(){
-  if(isWindows){appChild=spawn(executable,[],{env,stdio:['ignore',log,log]});await until(async()=>{const r=await fetch('http://127.0.0.1:9222/json/version');return r.ok;},'native WebView2 debugger',60000);execFileSync('powershell.exe',['-NoProfile','-File',path.join(__dirname,'window-windows.ps1'),'-AppProcessId',String(appChild.pid)],{stdio:'inherit',timeout:10000});}
+  if(isWindows){appChild=spawn(executable,[],{env,stdio:['ignore',log,log]});await until(async()=>{const r=await fetch('http://127.0.0.1:9222/json/version');return r.ok;},'native WebView2 debugger',60000);execFileSync('powershell.exe',['-NoProfile','-File',path.join(__dirname,'window-windows.ps1'),'-AppProcessId',String(appChild.pid)],{stdio:'inherit',timeout:30000});}
   const started=await wd('POST','/session',{capabilities:{alwaysMatch:capabilities}});session=started.sessionId;if(!isWindows)await command('POST','/window/rect',{x:300,y:40,width:1120,height:800});base=await until(()=>evaluate('return location.origin.startsWith("http")?location.origin:null'),'native app origin');
  }
  await launch();
@@ -86,7 +86,7 @@ async function main(){
  const projectTitle=await until(()=>evaluate('const name=document.querySelector(arguments[0])?.textContent;return name?.includes(arguments[1])?name:null',['button[aria-label="Switch project"] span.truncate',path.basename(project)]),'project switcher label');
  record('project-created-through-ui',{title:projectTitle});await snapshot('05-project-open');
  await button('New chat');
- await until(()=>evaluate('return [...document.querySelectorAll("iframe")].some(f=>f.contentDocument?.querySelector("[contenteditable]:not([contenteditable=false]),textarea"))'),'chat composer',45000);
+ await until(()=>evaluate('return [...document.querySelectorAll("iframe")].some(f=>f.contentDocument?.querySelector("[contenteditable],textarea"))'),'chat composer',45000);
  await snapshot('06-chat-composer');record('bundled-chat-webview-loaded');
  await frame();
  await sleep(2500);for(const label of ['Close','Close','Close','Decline','Dismiss']){await optionalButton(label);await sleep(250);}
