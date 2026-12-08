@@ -1,6 +1,6 @@
 {
   "referenceCommit": "e69dfb0",
-  "note": "Verified entries identify their actual shared-code or Rust boundary evidence; they do not imply unobserved platform behavior. Native OS drop, Windows and Linux workflows remain pending. The single reference test default change is explicitly reviewed below. On 2026-12-01 six reference suites received explicit Windows fixture/OS-semantics corrections after real runner failures; previous hashes and reasons are retained per suite. POSIX checks remain in place, and Windows private-file tests inspect ACLs instead of meaningless mode bits.",
+  "note": "Verified entries identify their actual shared-code or Rust boundary evidence; they do not imply unobserved platform behavior. Linux hosted native workflow is verified; Windows workflow and remaining native OS drop acceptance are pending. The single reference test default change is explicitly reviewed below. On 2026-12-01 six reference suites received explicit Windows fixture/OS-semantics corrections after real runner failures; previous hashes and reasons are retained per suite. POSIX checks remain in place, and Windows private-file tests inspect ACLs instead of meaningless mode bits.",
   "api": {
     "SETTINGS_PACKAGES": {
       "path": "/desktop-api/settings-packages",
@@ -1264,8 +1264,15 @@
       "evidence": []
     },
     "linux-native-full-workflow": {
-      "status": "pending",
-      "evidence": []
+      "status": "verified",
+      "evidence": [
+        "docs/tauri-validation.md",
+        "docs/native-acceptance/linux-0.1.3.json",
+        "scripts/native-ui/run.cjs",
+        "scripts/native-ui/drop-linux.py",
+        "scripts/native-ui/actions-linux.py"
+      ],
+      "assessment": "Installed 0.1.3 DEB on an isolated hosted Linux desktop: 24 native workflow steps passed, including actual Xdnd file/folder/image drops, native folder picker, official CLI streaming and Write, PTY I/O, nested splits, settings, native quit cancel/confirm, owned backend termination, real restored terminal/chat and separate backend survival. Member/model services are deterministic local fixtures; no production OAuth or paid model availability claim."
     },
     "production-cutover-and-electron-removal": {
       "status": "verified",
