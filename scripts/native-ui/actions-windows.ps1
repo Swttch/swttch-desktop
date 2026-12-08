@@ -7,8 +7,9 @@ public class NativeWindowActions{
  [DllImport("user32.dll")]static extern bool EnumWindows(EnumProc callback,IntPtr p);delegate bool EnumProc(IntPtr h,IntPtr p);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetWindowText(IntPtr h,StringBuilder s,int n);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]static extern int GetClassName(IntPtr h,StringBuilder s,int n);
+ [DllImport("user32.dll")]static extern bool IsWindowVisible(IntPtr h);
  [DllImport("user32.dll")]static extern bool PostMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
- public static void Close(){EnumWindows((h,p)=>{var s=new StringBuilder(512);var c=new StringBuilder(128);GetWindowText(h,s,512);GetClassName(h,c,128);if(s.ToString()=="Swttch"&&c.ToString()!="#32770"){PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);}
+ public static void Close(){EnumWindows((h,p)=>{var s=new StringBuilder(512);var c=new StringBuilder(128);GetWindowText(h,s,512);GetClassName(h,c,128);if(IsWindowVisible(h)&&s.ToString()=="Swttch"&&c.ToString()!="#32770"){PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);}
 }
 '@
 if($Action -eq 'cancel-picker'){[System.Windows.Forms.SendKeys]::SendWait('{ESC}');exit 0}

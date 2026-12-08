@@ -21,7 +21,7 @@ async function nativeDrop(paths,selector){
  const request=path.join(evidence,'drop-'+steps.length+'.json'),result=request+'.result';
  fs.writeFileSync(request+'.bridge',JSON.stringify(await evaluate('return {hit:document.elementFromPoint(arguments[0],arguments[1])?.outerHTML.slice(0,500),bridge:typeof window.__swttchNativeDrop,frames:[...document.querySelectorAll("iframe")].map(f=>({url:f.src,socket:String(f.contentWindow.WebSocket),events:f.contentWindow.__nativeObserved||[]}))}',[point.x,point.y]),null,2));
  await evaluate('for(const f of document.querySelectorAll("iframe")){f.contentWindow.__nativeObserved=[];f.contentWindow.addEventListener("swttch-native-drop",e=>f.contentWindow.__nativeObserved.push({type:e.type,detail:e.detail}));}');
- fs.writeFileSync(request,JSON.stringify({...point,paths,screenX:Math.round(point.screenX+point.x+(point.outerW-point.innerW)/2),screenY:Math.round(point.screenY+point.y+point.outerH-point.innerH-(point.outerW-point.innerW)/2)}));
+ fs.writeFileSync(request,JSON.stringify({...point,paths,pid:appChild?.pid,screenX:Math.round(point.screenX+point.x+(point.outerW-point.innerW)/2),screenY:Math.round(point.screenY+point.y+point.outerH-point.innerH-(point.outerW-point.innerW)/2)}));
  if(isWindows)execFileSync('powershell.exe',['-NoProfile','-STA','-File',path.join(__dirname,'drop-windows.ps1'),'-RequestFile',request,'-ResultFile',result],{timeout:20000,stdio:'inherit'});
  else execFileSync('python3',[path.join(__dirname,'drop-linux.py'),request,result],{timeout:20000,stdio:'inherit'});
  await sleep(500);
