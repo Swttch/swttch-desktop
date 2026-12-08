@@ -14,9 +14,7 @@ async function main() {
   if(process.platform==='win32') {
    const installation=join(home,'app');
    execFileSync(join(directory,metadata.filename),['/S','/D='+installation],{windowsHide:true,timeout:180000,stdio:'inherit'});
-   const name=readdirSync(installation).find(name=>name.endsWith('.exe')&&!/uninstall|node/i.test(name));
-   if(!name) throw new Error('Installed desktop executable not found');
-   executable=join(installation,name);
+   executable=require('./installed-executable.cjs').installedExecutable(installation);
   } else {
    execFileSync('sudo',['apt-get','install','-y',join(directory,metadata.filename)],{stdio:'inherit',timeout:180000});
    executable='/usr/bin/swttch-desktop';

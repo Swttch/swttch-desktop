@@ -24,7 +24,7 @@ async function nativeDrop(paths,selector){
 }
 async function main(){
  const assets=path.join(root,'artifacts/native-ui'),files=fs.readdirSync(assets);let executable;
- if(isWindows){const install=path.join(home,'app');execFileSync(path.join(assets,files.find(f=>f.endsWith('.exe'))),['/S','/D='+install],{stdio:'inherit',timeout:180000,windowsHide:true});executable=path.join(install,fs.readdirSync(install).find(f=>f.endsWith('.exe')&&!/uninstall|node/i.test(f)));}
+ if(isWindows){const install=path.join(home,'app');execFileSync(path.join(assets,files.find(f=>f.endsWith('.exe'))),['/S','/D='+install],{stdio:'inherit',timeout:180000,windowsHide:true});fs.writeFileSync(path.join(evidence,'installed-files.json'),JSON.stringify(fs.readdirSync(install)));executable=require('../installed-executable.cjs').installedExecutable(install);}
  else{execFileSync('sudo',['apt-get','install','-y',path.join(assets,files.find(f=>f.endsWith('.deb')))],{stdio:'inherit',timeout:180000});executable='/usr/bin/swttch-desktop';}
  central=http.createServer(async(req,res)=>{let body='';for await(const chunk of req)body+=chunk;let value={success:true};if(req.url==='/api/auth/config')value={ready:true,providers:{email:true,google:false,github:false}};else if(req.url==='/api/auth/sign-in/email')value={token:'native-flow-local-token'};else if(req.url==='/api/members/me')value={id:'native-flow-member',email:'native@example.test',name:'Native verifier',expiresAt:new Date(Date.now()+86400000).toISOString()};else if(req.url==='/api/members/me/entitlement')value={plan:'free',benefits:[]};res.setHeader('content-type','application/json');res.end(JSON.stringify(value));});central.listen(0,'127.0.0.1');await once(central,'listening');
  const reservation=http.createServer().listen(0,'127.0.0.1');await once(reservation,'listening');const backendPort=reservation.address().port;await new Promise(r=>reservation.close(r));
@@ -41,7 +41,7 @@ async function main(){
  await button('Add project');await snapshot('03-project-dialog');
  record('project-dialog-open');
  const project=path.join(home,'한글 project & space');fs.mkdirSync(project);
- await nativeDrop([project],'dialog button:not([type])');
+ await nativeDrop([project],'dialog button');
  await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'native OS folder path in project dialog');
  record('native-os-folder-drop',{path:project});await snapshot('04-native-folder-drop');
  await button('Add project');await until(()=>evaluate('return !document.querySelector("dialog[open]")'),'saved project');
