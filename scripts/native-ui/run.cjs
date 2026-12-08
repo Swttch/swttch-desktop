@@ -57,7 +57,7 @@ async function main(){
   const started=await wd('POST','/session',{capabilities:{alwaysMatch:capabilities}});session=started.sessionId;await command('POST','/window/rect',{x:isWindows?240:300,y:40,width:isWindows?900:1120,height:800});
  }
  await launch();
- await until(()=>evaluate('return !!document.querySelector("input[type=email]")'),'sign-in UI',60000);record('installed-native-renderer');await snapshot('01-signin');
+ await until(()=>evaluate('return !!document.querySelector("input[type=email]")'),'sign-in UI',60000);assert.equal(await evaluate('return document.body.innerText.includes("Could not load or save settings")'),false,'Fresh sign-in must not show a settings failure');record('installed-native-renderer');await snapshot('01-signin');
  await fill('input[type=email]','native@example.test');await fill('input[type=password]','native-password');await button('Sign in');
  await until(async()=>!(await evaluate('return !!document.querySelector("input[type=email]")')),'signed-in workspace');record('email-login-through-ui');await snapshot('02-workspace');
  base=await evaluate('return location.origin');console.log('NATIVE_BASE '+base);console.log('NATIVE_HOME '+home);
@@ -99,7 +99,7 @@ async function main(){
  assert.equal(fs.readFileSync(path.join(project,'native-tool.txt'),'utf8'),'native verified\n');record('official-cli-file-tool');await snapshot('10-tool-result');await frame(false);
  await button('Open new tab');await button('New terminal tab');await click('textarea[aria-label="Terminal input"]');
  await keys('textarea[aria-label="Terminal input"]',isWindows?'echo NATIVE_PTY_OK> native-pty.txt\uE007':"printf 'NATIVE_PTY_OK' > native-pty.txt\uE007");
- await until(()=>fs.existsSync(path.join(project,'native-pty.txt')),'real native PTY command');assert.match(fs.readFileSync(path.join(project,'native-pty.txt'),'utf8'),/NATIVE_PTY_OK/);record('native-pty-input-output');await snapshot('11-terminal');
+ await until(()=>fs.existsSync(path.join(project,'native-pty.txt')),'real native PTY command');assert.match(fs.readFileSync(path.join(project,'native-pty.txt'),'utf8'),/NATIVE_PTY_OK/);await keys('textarea[aria-label="Terminal input"]',isWindows?'set NATIVE_PART=OUTPUT\uE007echo NATIVE_PTY_%NATIVE_PART%\uE007':"printf 'NATIVE_PTY_%s\\n' OUTPUT\uE007");await until(()=>evaluate('return document.querySelector("[data-terminal-id]")?.innerText.includes("NATIVE_PTY_OUTPUT")'),'real PTY output returned to terminal');record('native-pty-input-output');await snapshot('11-terminal');
  await contextMenu('[role=tab][aria-selected=true]');await button('Split horizontally');await until(()=>evaluate('return document.querySelectorAll("[data-panel-id]").length===2'),'horizontal split');
  await contextMenu('[data-active-panel=true] [role=tab][aria-selected=true]');await button('Split vertically');await until(()=>evaluate('return document.querySelectorAll("[data-panel-id]").length===3'),'nested vertical split');record('nested-workspace-splits');await snapshot('12-splits');
   await button('Add project');await element('dialog[open]');
@@ -119,7 +119,7 @@ async function main(){
  await until(()=>evaluate('return document.body.innerText.includes("Connected locally")'),'native restart backend',60000);
  assert.ok(!(await evaluate('return !!document.querySelector("input[type=email]")')),'Member login restored');
  const restored=await evaluate('return Promise.all([fetch("/desktop-api/settings").then(r=>r.json()),fetch("/desktop-api/workspace-layout").then(r=>r.json()),fetch("/desktop-api/projects").then(r=>r.json())])');
- assert.equal(restored[0].values.clock.hourCycle,'24');assert.deepEqual(restored[2],retained[1]);fs.writeFileSync(path.join(evidence,'after-restart.json'),JSON.stringify(restored,null,2));record('native-restart-restores-account-settings-projects');await snapshot('16-restarted');
+ assert.equal(restored[0].values.clock.hourCycle,'24');assert.deepEqual(restored[2],retained[1]);assert.ok(retained[0].layout,'Workspace record exists');assert.deepEqual(restored[1].layout,retained[0].layout,'Persisted nested tabs restored');assert.equal(restored[1].activePanel,retained[0].activePanel,'Active panel restored');fs.writeFileSync(path.join(evidence,'after-restart.json'),JSON.stringify(restored,null,2));record('native-restart-restores-account-settings-projects');await snapshot('16-restarted');
  await nativeAction('close-yes');await until(async()=>{try{await fetch(base,{signal:AbortSignal.timeout(500)});return false;}catch{return true;}},'second clean quit');try{await command('DELETE','');}catch{}session=null;await sleep(1000);
  const resource=isWindows?path.join(path.dirname(executable),'runtime'):'/usr/lib/Swttch/runtime';
  const secret=fs.readFileSync(path.join(home,'plugin','auth-secret'),'utf8').trim();const token=require('node:crypto').createHmac('sha256',secret).update('ccg-auth').digest('hex');
