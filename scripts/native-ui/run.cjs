@@ -1,7 +1,7 @@
 if(process.env.GITHUB_ACTIONS!=='true'||!['win32','linux'].includes(process.platform)){console.error('Native UI verification requires a disposable Windows/Linux GitHub runner');process.exit(1);}
 const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const http=require('node:http');const{spawn,execFileSync}=require('node:child_process');const{once}=require('node:events');
 const root=path.resolve(__dirname,'../..'),evidence=path.join(root,'artifacts/native-ui-evidence');fs.mkdirSync(evidence,{recursive:true});
-const home=fs.mkdtempSync(path.join(os.tmpdir(),'swttch-native-flow-')),steps=[];let driver,session,central,base;const isWindows=process.platform==='win32';
+const home=fs.mkdtempSync(path.join(os.tmpdir(),'swttch-native-flow-')),steps=[];let driver,session,central,base,appChild;const isWindows=process.platform==='win32';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,timeout=30000){const end=Date.now()+timeout;let last;while(Date.now()<end){try{const value=await fn();if(value)return value;}catch(e){last=e;}await sleep(150);}throw new Error('Timed out: '+label+' '+(last?.message||''));}
 async function wd(method,route,body){const response=await fetch('http://127.0.0.1:9444'+route,{method,headers:{'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(90000)});const value=await response.json();if(!response.ok||value.value?.error)throw new Error(JSON.stringify(value));return value.value;}
@@ -14,26 +14,43 @@ async function fill(selector,text){const e=id(await element(selector));await com
 async function button(text){const e=await until(()=>evaluate('return [...document.querySelectorAll("button")].find(b=>b.getClientRects().length&&(b.textContent.trim()===arguments[0]||b.getAttribute("aria-label")===arguments[0]))',[text]),'button '+text);await command('POST','/element/'+id(e)+'/click',{});}
 async function snapshot(name){if(!session)return;try{const image=await command('GET','/screenshot');fs.writeFileSync(path.join(evidence,name+'.png'),Buffer.from(image,'base64'));fs.writeFileSync(path.join(evidence,name+'.json'),JSON.stringify(await evaluate('return {url:location.href,text:document.body.innerText,buttons:[...document.querySelectorAll("button")].map(b=>({text:b.textContent,aria:b.getAttribute("aria-label"),title:b.title})),inputs:[...document.querySelectorAll("input,textarea")].map(e=>({type:e.type,placeholder:e.placeholder})),frames:[...document.querySelectorAll("iframe")].map(f=>({src:f.src,text:f.contentDocument?.body.innerText}))}'),null,2));}catch(error){console.log('Snapshot:',error.message);}}
 function record(name,details={}){steps.push({name,passed:true,...details});fs.writeFileSync(path.join(evidence,'results.json'),JSON.stringify({platform:process.platform,release:process.env.NATIVE_UI_RELEASE,steps},null,2));console.log('NATIVE_UI_PASS '+name);}
+async function nativeDrop(paths,selector){
+ const point=await evaluate('const e=document.querySelector(arguments[0]);if(!e)throw Error("Missing drop target");const r=e.getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),screenX:window.screenX,screenY:window.screenY,outerH:outerHeight,innerH:innerHeight,outerW:outerWidth,innerW:innerWidth,dpr:devicePixelRatio}',[selector]);
+ const request=path.join(evidence,'drop-'+steps.length+'.json'),result=request+'.result';
+ fs.writeFileSync(request,JSON.stringify({...point,paths,screenX:Math.round(point.screenX+point.x+(point.outerW-point.innerW)/2),screenY:Math.round(point.screenY+point.y+point.outerH-point.innerH-(point.outerW-point.innerW)/2)}));
+ if(isWindows)execFileSync('powershell.exe',['-NoProfile','-STA','-File',path.join(__dirname,'drop-windows.ps1'),'-RequestFile',request,'-ResultFile',result],{timeout:20000,stdio:'inherit'});
+ else execFileSync('python3',[path.join(__dirname,'drop-linux.py'),request,result],{timeout:20000,stdio:'inherit'});
+ const outcome=JSON.parse(fs.readFileSync(result));assert.ok(isWindows?outcome.effect==='Copy':outcome.action!==0,JSON.stringify(outcome));
+}
 async function main(){
  const assets=path.join(root,'artifacts/native-ui'),files=fs.readdirSync(assets);let executable;
  if(isWindows){const install=path.join(home,'app');execFileSync(path.join(assets,files.find(f=>f.endsWith('.exe'))),['/S','/D='+install],{stdio:'inherit',timeout:180000,windowsHide:true});executable=path.join(install,fs.readdirSync(install).find(f=>f.endsWith('.exe')&&!/uninstall|node/i.test(f)));}
  else{execFileSync('sudo',['apt-get','install','-y',path.join(assets,files.find(f=>f.endsWith('.deb')))],{stdio:'inherit',timeout:180000});executable='/usr/bin/swttch-desktop';}
  central=http.createServer(async(req,res)=>{let body='';for await(const chunk of req)body+=chunk;let value={success:true};if(req.url==='/api/auth/config')value={ready:true,providers:{email:true,google:false,github:false}};else if(req.url==='/api/auth/sign-in/email')value={token:'native-flow-local-token'};else if(req.url==='/api/members/me')value={id:'native-flow-member',email:'native@example.test',name:'Native verifier',expiresAt:new Date(Date.now()+86400000).toISOString()};else if(req.url==='/api/members/me/entitlement')value={plan:'free',benefits:[]};res.setHeader('content-type','application/json');res.end(JSON.stringify(value));});central.listen(0,'127.0.0.1');await once(central,'listening');
  const reservation=http.createServer().listen(0,'127.0.0.1');await once(reservation,'listening');const backendPort=reservation.address().port;await new Promise(r=>reservation.close(r));
- const env={...process.env,HOME:home,SWTTCH_DESKTOP_HOME:path.join(home,'data'),SWTTCH_PLUGIN_HOME:path.join(home,'plugin'),XDG_CONFIG_HOME:path.join(home,'plugin'),CLAUDE_CONFIG_DIR:path.join(home,'claude'),SWTTCH_MEMBER_API_URL:'http://127.0.0.1:'+central.address().port,SWTTCH_BACKEND_PORT:String(backendPort),SWTTCH_PLUGIN_AUTO_UPDATE:'0',DISABLE_AUTOUPDATER:'1',TAURI_WEBVIEW_AUTOMATION:'true',SWTTCH_TRACE_NATIVE_DROP:'1'};
+ const env={...process.env,HOME:home,SWTTCH_DESKTOP_HOME:path.join(home,'data'),SWTTCH_PLUGIN_HOME:path.join(home,'plugin'),XDG_CONFIG_HOME:path.join(home,'plugin'),CLAUDE_CONFIG_DIR:path.join(home,'claude'),SWTTCH_MEMBER_API_URL:'http://127.0.0.1:'+central.address().port,SWTTCH_BACKEND_PORT:String(backendPort),SWTTCH_PLUGIN_AUTO_UPDATE:'0',DISABLE_AUTOUPDATER:'1',TAURI_WEBVIEW_AUTOMATION:'true',SWTTCH_NATIVE_DROP_TRACE:'1',WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=9222',WEBVIEW2_USER_DATA_FOLDER:path.join(home,'webview')};
  const log=fs.openSync(path.join(evidence,'webdriver.log'),'a');driver=spawn(isWindows?path.join(root,'artifacts/webdriver/msedgedriver.exe'):'WebKitWebDriver',['--port=9444','--host=127.0.0.1'],{env,stdio:['ignore',log,log]});
  await until(async()=>{const r=await fetch('http://127.0.0.1:9444/status');return r.ok;},'native webdriver');
- const capabilities=isWindows?{browserName:'webview2','ms:edgeChromium':true,'ms:edgeOptions':{binary:executable,args:[]}}:{'webkitgtk:browserOptions':{binary:executable,args:[]}};
- const started=await wd('POST','/session',{capabilities:{alwaysMatch:capabilities}});session=started.sessionId;
+ if(isWindows){appChild=spawn(executable,[],{env,stdio:['ignore',log,log]});await until(async()=>{const r=await fetch('http://127.0.0.1:9222/json/version');return r.ok;},'native WebView2 debugger',60000);}
+ const capabilities=isWindows?{browserName:'webview2','ms:edgeChromium':true,'ms:edgeOptions':{debuggerAddress:'127.0.0.1:9222'}}:{'webkitgtk:browserOptions':{binary:executable,args:[]}};
+ const started=await wd('POST','/session',{capabilities:{alwaysMatch:capabilities}});session=started.sessionId;await command('POST','/window/rect',{x:isWindows?240:300,y:40,width:isWindows?900:1120,height:800});
  await until(()=>evaluate('return !!document.querySelector("input[type=email]")'),'sign-in UI',60000);record('installed-native-renderer');await snapshot('01-signin');
  await fill('input[type=email]','native@example.test');await fill('input[type=password]','native-password');await button('Sign in');
  await until(async()=>!(await evaluate('return !!document.querySelector("input[type=email]")')),'signed-in workspace');record('email-login-through-ui');await snapshot('02-workspace');
  base=await evaluate('return location.origin');console.log('NATIVE_BASE '+base);console.log('NATIVE_HOME '+home);
  await button('Add project');await snapshot('03-project-dialog');
  record('project-dialog-open');
+ const project=path.join(home,'한글 project & space');fs.mkdirSync(project);
+ await nativeDrop([project],'dialog button:not([type])');
+ await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'native OS folder path in project dialog');
+ record('native-os-folder-drop',{path:project});await snapshot('04-native-folder-drop');
+ await button('Add project');await until(()=>evaluate('return !document.querySelector("dialog[open]")'),'saved project');
+ record('project-created-through-ui');await snapshot('05-project-open');
+
 }
 main().catch(async error=>{console.error(error.stack);fs.writeFileSync(path.join(evidence,'failure.txt'),error.stack||String(error));await snapshot('failure');process.exitCode=1;}).finally(async()=>{
  if(session)try{await command('DELETE','');}catch{}
  if(driver&&driver.exitCode===null){if(isWindows)try{execFileSync('taskkill',['/PID',String(driver.pid),'/T','/F'],{stdio:'ignore'});}catch{}else driver.kill('SIGKILL');}
+ if(appChild&&appChild.exitCode===null)try{execFileSync('taskkill',['/PID',String(appChild.pid),'/T','/F'],{stdio:'ignore'});}catch{}
  if(central){central.closeAllConnections();await new Promise(r=>central.close(r));}
 });
