@@ -1,0 +1,6 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');
+const {spawnSync}=require('node:child_process');const{resolve}=require('node:path');
+test('native UI verification refuses a personal/local desktop before starting any GUI',()=>{
+ const result=spawnSync(process.execPath,[resolve(__dirname,'../../scripts/native-ui/run.cjs')],{env:{...process.env,GITHUB_ACTIONS:''},encoding:'utf8',timeout:3000});
+ assert.equal(result.status,1);assert.match(result.stderr,/requires a disposable Windows\/Linux GitHub runner/);
+});

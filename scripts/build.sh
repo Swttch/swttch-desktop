@@ -12,6 +12,7 @@ case "$COMMAND" in
   migration-check) pnpm --dir "$ROOT" run migration:check "$@" ;;
   host-format) pnpm --dir "$ROOT" run host:format "$@" ;;
   host-lint) pnpm --dir "$ROOT" run host:lint "$@" ;;
+  native-ui) node "$ROOT/scripts/native-ui/run.cjs" ;;
   installed-smoke) node "$ROOT/scripts/probe-installed-app.cjs" ;;
   host-smoke) node "$ROOT/scripts/probe-rust-host.cjs" ;;
   host-build) pnpm --dir "$ROOT" run host:build "$@" ;;

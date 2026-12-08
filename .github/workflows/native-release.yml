@@ -13,6 +13,10 @@ on:
         description: Existing successful run whose installer should be tested without rebuilding
         type: string
         default: ''
+      ui_release:
+        description: Public release tag for isolated native UI acceptance
+        type: string
+        default: ''
 concurrency:
   group: native-${{ github.ref }}-${{ inputs.platform || 'all' }}
   cancel-in-progress: true
@@ -21,7 +25,7 @@ permissions:
   actions: read
 jobs:
   native:
-    if: inputs.artifact_run == ''
+    if: inputs.artifact_run == '' && inputs.ui_release == ''
     name: ${{ matrix.os }} native tests and package
     strategy:
       fail-fast: false
@@ -102,7 +106,7 @@ jobs:
           retention-days: 7
 
   installed:
-    if: inputs.artifact_run != ''
+    if: inputs.artifact_run != '' && inputs.ui_release == ''
     name: Verify published build installer
     strategy:
       fail-fast: false
@@ -133,3 +137,59 @@ jobs:
       - name: Installed Windows native startup
         if: runner.os == 'Windows'
         run: bash ./scripts/build.sh installed-smoke
+
+  ui:
+    if: inputs.ui_release != ''
+    name: Native UI acceptance
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.platform == 'windows' && '["windows-2022"]' || inputs.platform == 'linux' && '["ubuntu-24.04"]' || '["ubuntu-24.04","windows-2022"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      NATIVE_UI_RELEASE: ${{ inputs.ui_release }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.3.0'
+      - name: Download public installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p artifacts/native-ui artifacts/native-ui-evidence
+          if [[ "$RUNNER_OS" == Windows ]]; then pattern='*x64-setup.exe'; else pattern='*_amd64.deb'; fi
+          gh release download "$NATIVE_UI_RELEASE" -R Swttch/swttch-desktop -p "$pattern" -D artifacts/native-ui
+      - name: Linux virtual desktop and native WebDriver
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y xvfb dbus-x11 at-spi2-core openbox webkit2gtk-driver xdotool python3-gi gir1.2-gtk-3.0
+      - name: Matching Windows WebView driver
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $runtime = Get-ChildItem "${env:ProgramFiles(x86)}/Microsoft/EdgeWebView/Application/*/msedgewebview2.exe" | Sort-Object { [version]$_.VersionInfo.FileVersion } -Descending | Select-Object -First 1
+          if (!$runtime) { throw 'Installed WebView2 runtime not found' }
+          $version = $runtime.VersionInfo.FileVersion
+          New-Item -ItemType Directory -Force artifacts/webdriver | Out-Null
+          try { Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile artifacts/webdriver.zip }
+          catch { $major=$version.Split('.')[0]; $version=(Invoke-RestMethod "https://msedgedriver.microsoft.com/LATEST_RELEASE_$($major)_WINDOWS").Trim(); Invoke-WebRequest "https://msedgedriver.microsoft.com/$version/edgedriver_win64.zip" -OutFile artifacts/webdriver.zip }
+          Expand-Archive artifacts/webdriver.zip artifacts/webdriver -Force
+          Set-Content artifacts/native-ui-evidence/webview-version.txt $runtime.VersionInfo.FileVersion
+      - name: Linux installed native UI
+        if: runner.os == 'Linux'
+        run: dbus-run-session -- xvfb-run -a -s "-screen 0 1920x1080x24" bash -c 'openbox > artifacts/native-ui-evidence/openbox.log 2>&1 & bash ./scripts/build.sh native-ui'
+      - name: Windows installed native UI
+        if: runner.os == 'Windows'
+        run: bash ./scripts/build.sh native-ui
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: native-ui-${{ runner.os }}
+          path: artifacts/native-ui-evidence/*
+          retention-days: 14
