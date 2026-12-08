@@ -1,6 +1,6 @@
 {
   "referenceCommit": "e69dfb0",
-  "note": "Verified entries identify their actual shared-code or Rust boundary evidence; they do not imply unobserved platform behavior. Linux and Windows hosted native workflows are verified; the final cross-platform OS drop evidence is being reconciled. The single reference test default change is explicitly reviewed below. On 2026-12-01 six reference suites received explicit Windows fixture/OS-semantics corrections after real runner failures; previous hashes and reasons are retained per suite. POSIX checks remain in place, and Windows private-file tests inspect ACLs instead of meaningless mode bits.",
+  "note": "Verified entries identify their actual shared-code or Rust boundary evidence; they do not imply unobserved platform behavior. Linux and Windows hosted native workflows and three-platform actual OS drop delivery are verified. macOS additional drop evidence uses the exact shipped native executable and bridge with a fixture document, not a new full React-workflow claim. The single reference test default change is explicitly reviewed below. On 2026-12-01 six reference suites received explicit Windows fixture/OS-semantics corrections after real runner failures; previous hashes and reasons are retained per suite. POSIX checks remain in place, and Windows private-file tests inspect ACLs instead of meaningless mode bits.",
   "api": {
     "SETTINGS_PACKAGES": {
       "path": "/desktop-api/settings-packages",
@@ -1221,15 +1221,20 @@
       ]
     },
     "native-folder-selection-and-drop": {
-      "status": "pending",
+      "status": "verified",
       "evidence": [
         "test/contracts/headless-picker.test.cjs",
         "test/contracts/chat-picker.test.cjs",
         "test/contracts/native-chat-drop.test.cjs",
         "src-tauri/src/native_drop.rs",
-        "docs/tauri-validation.md"
+        "docs/tauri-validation.md",
+        "docs/native-acceptance/windows-0.1.3.json",
+        "docs/native-acceptance/linux-0.1.3.json",
+        "docs/native-acceptance/macos-0.1.3.json",
+        "scripts/native-ui/macos-drop.cjs",
+        "scripts/native-ui/drop-macos.swift"
       ],
-      "assessment": "Native picker UI and Rust/JS drop transport passed separately. Actual OS file drag delivery remains unverified."
+      "assessment": "Actual installed Windows OLE and Linux Xdnd drops/pickers passed in their complete 24-step React workflows. macOS AppKit file/folder/image drops passed using the exact ZIP native executable and its embedded bridge in a fixture document, including original OS pasteboard paths and image bytes; earlier real macOS folder selection remains documented. macOS fixture delivery is not a newly observed full React workflow. No personal desktop automation."
     },
     "native-window-menu-single-instance-and-quit": {
       "status": "verified",
