@@ -18,7 +18,7 @@ on:
         type: string
         default: ''
 concurrency:
-  group: native-${{ github.ref }}-${{ inputs.platform || 'all' }}
+  group: ${{ inputs.ui_release != '' && 'ui' || inputs.artifact_run != '' && 'installed' || 'native' }}-${{ github.ref }}-${{ inputs.platform || 'all' }}
   cancel-in-progress: true
 permissions:
   contents: read
