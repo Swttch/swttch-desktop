@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,'../..'),evidence=path.join(root,'artifacts/na
 const home=fs.mkdtempSync(path.join(os.tmpdir(),'swttch-native-flow-')),steps=[];let driver,session,central,base,appChild,model,foreign;const isWindows=process.platform==='win32';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,timeout=30000){const end=Date.now()+timeout;let last;while(Date.now()<end){try{const value=await fn();if(value)return value;}catch(e){last=e;}await sleep(150);}throw new Error('Timed out: '+label+' '+(last?.message||''));}
-async function wd(method,route,body){const response=await fetch('http://127.0.0.1:9444'+route,{method,headers:{'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(90000)});const value=await response.json();if(!response.ok||value.value?.error)throw new Error(JSON.stringify(value));return value.value;}
+async function wd(method,route,body){const response=await fetch('http://127.0.0.1:9444'+route,{method,headers:{'content-type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(method==='DELETE'?5000:90000)});const value=await response.json();if(!response.ok||value.value?.error)throw new Error(JSON.stringify(value));return value.value;}
 const command=(method,route,body)=>wd(method,'/session/'+session+route,body);
 const evaluate=(script,args=[])=>command('POST','/execute/sync',{script,args});
 async function element(selector){return until(()=>command('POST','/element',{using:'css selector',value:selector}),selector);}
@@ -18,9 +18,12 @@ async function nativeDrop(paths,selector){
  await element(selector);
  const point=await evaluate('const e=document.querySelector(arguments[0]);if(!e)throw Error("Missing drop target");const r=e.getBoundingClientRect();return {x:Math.round(r.x+r.width/2),y:Math.round(r.y+r.height/2),screenX:window.screenX,screenY:window.screenY,outerH:outerHeight,innerH:innerHeight,outerW:outerWidth,innerW:innerWidth,dpr:devicePixelRatio}',[selector]);
  const request=path.join(evidence,'drop-'+steps.length+'.json'),result=request+'.result';
+ fs.writeFileSync(request+'.bridge',JSON.stringify(await evaluate('return {hit:document.elementFromPoint(arguments[0],arguments[1])?.outerHTML.slice(0,500),bridge:typeof window.__swttchNativeDrop,frames:[...document.querySelectorAll("iframe")].map(f=>({url:f.src,socket:String(f.contentWindow.WebSocket),events:f.contentWindow.__nativeObserved||[]}))}',[point.x,point.y]),null,2));
+ await evaluate('for(const f of document.querySelectorAll("iframe")){f.contentWindow.__nativeObserved=[];f.contentWindow.addEventListener("swttch-native-drop",e=>f.contentWindow.__nativeObserved.push({type:e.type,detail:e.detail}));}');
  fs.writeFileSync(request,JSON.stringify({...point,paths,screenX:Math.round(point.screenX+point.x+(point.outerW-point.innerW)/2),screenY:Math.round(point.screenY+point.y+point.outerH-point.innerH-(point.outerW-point.innerW)/2)}));
  if(isWindows)execFileSync('powershell.exe',['-NoProfile','-STA','-File',path.join(__dirname,'drop-windows.ps1'),'-RequestFile',request,'-ResultFile',result],{timeout:20000,stdio:'inherit'});
  else execFileSync('python3',[path.join(__dirname,'drop-linux.py'),request,result],{timeout:20000,stdio:'inherit'});
+ fs.writeFileSync(request+'.after',JSON.stringify(await evaluate('return [...document.querySelectorAll("iframe")].map(f=>({events:f.contentWindow.__nativeObserved||[],socket:String(f.contentWindow.WebSocket)}))'),null,2));
  const outcome=JSON.parse(fs.readFileSync(result));assert.ok(isWindows?outcome.effect==='Copy':outcome.action!==0,JSON.stringify(outcome));
 }
 async function nativeAction(action,text=''){
@@ -44,7 +47,7 @@ async function main(){
  const env={...process.env,PATH:path.join(root,'artifacts/native-ui/cli/node_modules/.bin')+path.delimiter+process.env.PATH,ANTHROPIC_BASE_URL:'http://127.0.0.1:'+model.address().port,ANTHROPIC_API_KEY:'native-local-api-key',CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC:'1',CLAUDE_CODE_GIT_BASH_PATH:isWindows?path.join(process.env.ProgramFiles||String.raw`C:\Program Files`,'Git','bin','bash.exe'):undefined,HOME:home,SWTTCH_DESKTOP_HOME:path.join(home,'data'),SWTTCH_PLUGIN_HOME:path.join(home,'plugin'),XDG_CONFIG_HOME:path.join(home,'plugin'),CLAUDE_CONFIG_DIR:path.join(home,'claude'),SWTTCH_MEMBER_API_URL:'http://127.0.0.1:'+central.address().port,SWTTCH_BACKEND_PORT:String(backendPort),SWTTCH_PLUGIN_AUTO_UPDATE:'0',DISABLE_AUTOUPDATER:'1',TAURI_WEBVIEW_AUTOMATION:'true',SWTTCH_NATIVE_DROP_TRACE:'1',WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:'--remote-debugging-port=9222',WEBVIEW2_USER_DATA_FOLDER:path.join(home,'webview')};
  const cliProbe=spawnSync(isWindows?'cmd.exe':'/bin/sh',isWindows?['/d','/c','claude --version']:['-c','claude --version'],{env,encoding:'utf8',timeout:15000});fs.writeFileSync(path.join(evidence,'cli-probe.json'),JSON.stringify({code:cliProbe.status,stdout:cliProbe.stdout,stderr:cliProbe.stderr,bin:env.PATH.split(path.delimiter)[0]},null,2));
  if(isWindows){const resource=path.join(path.dirname(executable),'runtime'),entry=path.join(resource,'backend/backend.mjs'),node=path.join(resource,'node.exe');const probes=[];for(const file of [entry,path.toNamespacedPath(entry)]){const r=spawnSync(node,['-e','console.log(require("node:fs").realpathSync(process.argv[1]))',file],{encoding:'utf8',timeout:5000});probes.push({file,code:r.status,stdout:r.stdout,stderr:r.stderr});}fs.writeFileSync(path.join(evidence,'bundled-node-paths.json'),JSON.stringify(probes,null,2));}
- const log=fs.openSync(path.join(evidence,'webdriver.log'),'a');driver=spawn(isWindows?path.join(root,'artifacts/webdriver/msedgedriver.exe'):'WebKitWebDriver',['--port=9444','--host=127.0.0.1'],{env,stdio:['ignore',log,log]});
+ const log=fs.openSync(path.join(evidence,'webdriver.log'),'a');driver=spawn(isWindows?path.join(root,'artifacts/webdriver/msedgedriver.exe'):'WebKitWebDriver',['--port=9444','--host=127.0.0.1'],{env,detached:!isWindows,stdio:['ignore',log,log]});
  await until(async()=>{const r=await fetch('http://127.0.0.1:9444/status');return r.ok;},'native webdriver');
  const capabilities=isWindows?{browserName:'webview2','ms:edgeChromium':true,'ms:edgeOptions':{debuggerAddress:'127.0.0.1:9222'}}:{'webkitgtk:browserOptions':{binary:executable,args:[]}};
  async function launch(){
@@ -67,9 +70,6 @@ async function main(){
  record('native-os-folder-drop',{path:project});await snapshot('04-native-folder-drop');
  await button('Add project');await until(()=>evaluate('return !document.querySelector("dialog[open]")'),'saved project');
  record('project-created-through-ui');await snapshot('05-project-open');
- await button('Add project');await element('dialog[open]');
- const pickerAction=nativeAction('choose-folder',project);await click('dialog button');await pickerAction;
- await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'OS native folder picker result');record('native-os-folder-picker');await snapshot('14-native-picker');await button('Cancel');
  await button('New chat');
  await until(()=>evaluate('return [...document.querySelectorAll("iframe")].some(f=>f.contentDocument?.querySelector("[contenteditable]:not([contenteditable=false]),textarea"))'),'chat composer',45000);
  await snapshot('06-chat-composer');record('bundled-chat-webview-loaded');
@@ -96,7 +96,10 @@ async function main(){
  await until(()=>fs.existsSync(path.join(project,'native-pty.txt')),'real native PTY command');assert.match(fs.readFileSync(path.join(project,'native-pty.txt'),'utf8'),/NATIVE_PTY_OK/);record('native-pty-input-output');await snapshot('11-terminal');
  await contextMenu('[role=tab][aria-selected=true]');await button('Split horizontally');await until(()=>evaluate('return document.querySelectorAll("[data-panel-id]").length===2'),'horizontal split');
  await contextMenu('[data-active-panel=true] [role=tab][aria-selected=true]');await button('Split vertically');await until(()=>evaluate('return document.querySelectorAll("[data-panel-id]").length===3'),'nested vertical split');record('nested-workspace-splits');await snapshot('12-splits');
-  await button('Clock settings');await snapshot('13-settings');
+  await button('Add project');await element('dialog[open]');
+ const pickerAction=nativeAction('choose-folder',project);await click('dialog button');await pickerAction;
+ await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'OS native folder picker result');record('native-os-folder-picker');await snapshot('14-native-picker');await button('Cancel');
+ await button('Clock settings');await snapshot('13-settings');
  await button('Time format');await button('24-hour');
  await until(()=>evaluate('return fetch("/desktop-api/settings").then(r=>r.json()).then(s=>s.values.clock.hourCycle==="24")'),'persisted clock setting');record('native-settings-save');await snapshot('15-settings-saved');
  const retained=await evaluate('return Promise.all([fetch("/desktop-api/workspace-layout").then(r=>r.json()),fetch("/desktop-api/projects").then(r=>r.json())])');fs.writeFileSync(path.join(evidence,'before-restart.json'),JSON.stringify(retained,null,2));
@@ -125,7 +128,7 @@ async function main(){
 }
 main().catch(async error=>{console.error(error.stack);fs.writeFileSync(path.join(evidence,'failure.txt'),error.stack||String(error));await snapshot('failure');process.exitCode=1;}).finally(async()=>{
  if(session)try{await command('DELETE','');}catch{}
- if(driver&&driver.exitCode===null){if(isWindows)try{execFileSync('taskkill',['/PID',String(driver.pid),'/T','/F'],{stdio:'ignore'});}catch{}else driver.kill('SIGKILL');}
+ if(driver&&driver.exitCode===null){if(isWindows)try{execFileSync('taskkill',['/PID',String(driver.pid),'/T','/F'],{stdio:'ignore'});}catch{}else try{process.kill(-driver.pid,'SIGKILL');}catch{driver.kill('SIGKILL');}}
  if(appChild&&appChild.exitCode===null)try{execFileSync('taskkill',['/PID',String(appChild.pid),'/T','/F'],{stdio:'ignore'});}catch{}
  if(foreign&&foreign.exitCode===null){if(isWindows){try{execFileSync('taskkill',['/PID',String(foreign.pid),'/T','/F'],{stdio:'ignore'});}catch{}}else foreign.kill('SIGTERM');}
  if(model){model.closeAllConnections();await new Promise(r=>model.close(r));}
