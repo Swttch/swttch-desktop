@@ -53,8 +53,8 @@ async function main(){
  await until(async()=>{const r=await fetch('http://127.0.0.1:9444/status');return r.ok;},'native webdriver');
  const capabilities=isWindows?{browserName:'webview2','ms:edgeChromium':true,'ms:edgeOptions':{debuggerAddress:'127.0.0.1:9222'}}:{'webkitgtk:browserOptions':{binary:executable,args:[]}};
  async function launch(){
-  if(isWindows){appChild=spawn(executable,[],{env,stdio:['ignore',log,log]});await until(async()=>{const r=await fetch('http://127.0.0.1:9222/json/version');return r.ok;},'native WebView2 debugger',60000);}
-  const started=await wd('POST','/session',{capabilities:{alwaysMatch:capabilities}});session=started.sessionId;await command('POST','/window/rect',{x:isWindows?240:300,y:40,width:isWindows?900:1120,height:800});base=await until(()=>evaluate('return location.origin.startsWith("http")?location.origin:null'),'native app origin');
+  if(isWindows){appChild=spawn(executable,[],{env,stdio:['ignore',log,log]});await until(async()=>{const r=await fetch('http://127.0.0.1:9222/json/version');return r.ok;},'native WebView2 debugger',60000);execFileSync('powershell.exe',['-NoProfile','-File',path.join(__dirname,'window-windows.ps1'),'-AppProcessId',String(appChild.pid)],{stdio:'inherit',timeout:10000});}
+  const started=await wd('POST','/session',{capabilities:{alwaysMatch:capabilities}});session=started.sessionId;if(!isWindows)await command('POST','/window/rect',{x:300,y:40,width:1120,height:800});base=await until(()=>evaluate('return location.origin.startsWith("http")?location.origin:null'),'native app origin');
  }
  await launch();
  await until(()=>evaluate('return !!document.querySelector("input[type=email]")'),'sign-in UI',60000);assert.equal(await evaluate('return document.body.innerText.includes("Could not load or save settings")'),false,'Fresh sign-in must not show a settings failure');record('installed-native-renderer');await snapshot('01-signin');
