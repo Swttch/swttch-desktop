@@ -85,7 +85,7 @@ async function main(){
  record('official-cli-streaming-through-ui');await snapshot('08-chat-response');
  await frame(false);
  const attachment=path.join(project,'한글 attachment & space.txt');fs.writeFileSync(attachment,'native dropped attachment');
- const image=path.join(project,'native-image.png');fs.writeFileSync(image,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64'));
+ const image=path.join(project,'native-image.png');fs.writeFileSync(image,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR4nGP4DwQACfsD/fteaysAAAAASUVORK5CYII=','base64'));
  for(const file of [attachment,project,image]){
   try {
    await nativeDrop([file],'iframe');await frame();
