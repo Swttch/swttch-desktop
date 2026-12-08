@@ -70,6 +70,12 @@ elif action in ('close-no','close-yes'):
     else: raise RuntimeError('Native quit confirmation did not open')
     run('xdotool','windowactivate','--sync',dialogs[-1]);time.sleep(.2)
     run('xdotool','key','Escape' if action=='close-no' else 'Return')
+    deadline=time.time()+5
+    while time.time()<deadline:
+        remaining=subprocess.run(['xdotool','search','--onlyvisible','--name','^Swttch$'],capture_output=True,text=True).stdout.splitlines()
+        if len(remaining)<2: break
+        time.sleep(.1)
+    else: raise RuntimeError('Native quit dialog did not close after the chosen action')
     print('NATIVE_QUIT_DIALOG '+dialogs[-1]+' '+action)
 else: raise RuntimeError('Unknown native action')
 from gi.repository import Gdk

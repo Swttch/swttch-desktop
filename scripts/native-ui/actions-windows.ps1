@@ -17,11 +17,12 @@ public class NativeWindowActions{
  [DllImport("user32.dll")]static extern IntPtr SendMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
  public static void Focus(IntPtr h){ShowWindow(h,9);SetForegroundWindow(h);}
  public static IntPtr[] Dialogs(int pid){var found=new List<IntPtr>();EnumWindows((h,p)=>{uint owner;GetWindowThreadProcessId(h,out owner);var c=new StringBuilder(128);GetClassName(h,c,128);if(owner==pid&&IsWindowVisible(h)&&c.ToString()=="#32770")found.Add(h);return true;},IntPtr.Zero);return found.ToArray();}
- public static bool Click(IntPtr dialog,int id){var button=GetDlgItem(dialog,id);if(button==IntPtr.Zero||!IsWindowVisible(button)||!IsWindowEnabled(button))return false;SendMessage(button,0xF5,IntPtr.Zero,IntPtr.Zero);return true;}
+ public static bool Click(IntPtr dialog,int id){Focus(dialog);var button=GetDlgItem(dialog,id);if(button==IntPtr.Zero||!IsWindowVisible(button)||!IsWindowEnabled(button))return false;SendMessage(button,0xF5,IntPtr.Zero,IntPtr.Zero);return true;}
  public static void Close(int pid){EnumWindows((h,p)=>{uint owner;GetWindowThreadProcessId(h,out owner);var s=new StringBuilder(512);var c=new StringBuilder(128);GetWindowText(h,s,512);GetClassName(h,c,128);if(owner==pid&&IsWindowVisible(h)&&s.ToString()=="Swttch"&&c.ToString()!="#32770"){PostMessage(h,0x10,IntPtr.Zero,IntPtr.Zero);return false;}return true;},IntPtr.Zero);}
 }
 '@
 function NativeDialogs { @([NativeWindowActions]::Dialogs($AppProcessId) | ForEach-Object { [System.Windows.Automation.AutomationElement]::FromHandle($_) }) }
+function RequireDialogClosed([IntPtr]$Handle) { $end=(Get-Date).AddSeconds(5);do { if([NativeWindowActions]::Dialogs($AppProcessId) -notcontains $Handle){return};Start-Sleep -Milliseconds 100 }while((Get-Date) -lt $end);throw 'Native dialog did not close after the chosen action' }
 function SaveNativeSnapshot {
  $bounds=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
  $bitmap=New-Object System.Drawing.Bitmap -ArgumentList $bounds.Width,$bounds.Height
@@ -31,7 +32,7 @@ function SaveNativeSnapshot {
  $graphics.Dispose();$bitmap.Dispose()
 }
 if($Action -eq 'cancel-picker'){
- foreach($handle in [NativeWindowActions]::Dialogs($AppProcessId)){if([NativeWindowActions]::Click($handle,2)){Write-Output 'NATIVE_DIALOG_ACTION cancel-picker';exit 0}}
+ foreach($handle in [NativeWindowActions]::Dialogs($AppProcessId)){if([NativeWindowActions]::Click($handle,2)){RequireDialogClosed $handle;Write-Output 'NATIVE_DIALOG_ACTION cancel-picker';exit 0}}
  exit 0
 }
 if($Action -eq 'close-no' -or $Action -eq 'close-yes'){[NativeWindowActions]::Close($AppProcessId)}
@@ -53,8 +54,8 @@ do{
  if($Action -eq 'choose-folder' -and !$dialogs.Count){Write-Output 'NATIVE_DIALOG_ACTION choose-folder accepted by location entry';exit 0}
  foreach($dialog in $dialogs){
   $handle=[IntPtr]$dialog.Current.NativeWindowHandle
-  if($Action -eq 'close-no' -and [NativeWindowActions]::Click($handle,7)){Write-Output 'NATIVE_DIALOG_ACTION close-no';exit 0}
-  if($Action -eq 'close-yes' -and [NativeWindowActions]::Click($handle,6)){Write-Output 'NATIVE_DIALOG_ACTION close-yes';exit 0}
+  if($Action -eq 'close-no' -and [NativeWindowActions]::Click($handle,7)){RequireDialogClosed $handle;Write-Output 'NATIVE_DIALOG_ACTION close-no';exit 0}
+  if($Action -eq 'close-yes' -and [NativeWindowActions]::Click($handle,6)){RequireDialogClosed $handle;Write-Output 'NATIVE_DIALOG_ACTION close-yes';exit 0}
   $controls=$dialog.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
   foreach($control in $controls){
    if($control.Current.Name.Replace('&','') -match $wanted -and $control.Current.IsEnabled){
