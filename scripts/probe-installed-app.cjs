@@ -32,7 +32,7 @@ async function main() {
   let output='',error='';child.stderr.on('data',data=>{error+=data;});
   const base=await new Promise((resolveBase,reject)=>{
    const timer=setTimeout(()=>reject(new Error('Installed native startup timeout: '+error+' stdout='+output)),60000);
-   child.on('error',reject);child.on('exit',code=>{clearTimeout(timer);reject(new Error('Installed native app exited '+code+': '+error));});
+   child.on('error',cause=>{clearTimeout(timer);reject(cause);});child.on('exit',(code,signal)=>{clearTimeout(timer);reject(new Error('Installed native app exited '+code+' signal='+signal+': '+error+' stdout='+output));});
    child.stdout.on('data',data=>{output+=data;const match=/DESKTOP_PORT:(\d+)/.exec(output);if(match){clearTimeout(timer);resolveBase('http://127.0.0.1:'+match[1]);}});
   });
   const page=await fetch(base+'/');if(page.status!==200||!(await page.text()).includes('<html')) throw new Error('Installed app did not serve its renderer');
@@ -46,10 +46,10 @@ async function main() {
   }
   if(!backendVersion) { const log=join(home,'data/desktop-backend.log');throw new Error('Installed bundled Node/plugin backend did not start: '+error+' '+(require('node:fs').existsSync(log)?readFileSync(log,'utf8'):'no backend log')); }
   await new Promise(resolve=>setTimeout(resolve,3000));
-  if(child.exitCode!==null) throw new Error('Installed native window exited during startup: '+error);
+  if(child.exitCode!==null||child.signalCode!==null) throw new Error('Installed native window exited during startup: '+error);
   console.log('Installed native app stayed running and served its packaged renderer, bootstrap API and bundled plugin backend '+backendVersion);
  } finally {
-  if(child&&child.exitCode===null){const ended=once(child,'exit');if(process.platform==='win32') execFileSync(join(process.env.SystemRoot,'System32/taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{stdio:'ignore',windowsHide:true});else process.kill(-child.pid,'SIGKILL');await ended;}
+  if(child&&child.pid&&child.exitCode===null&&child.signalCode===null){const ended=once(child,'exit');if(process.platform==='win32') execFileSync(join(process.env.SystemRoot,'System32/taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{stdio:'ignore',windowsHide:true});else {try {process.kill(-child.pid,'SIGKILL');} catch(cause){if(cause.code!=='ESRCH')throw cause;}}await ended;}
   if(process.platform==='win32'){
    execFileSync('powershell.exe',['-NoProfile','-Command','Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:SWTTCH_SMOKE_HOME) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }'],{env:{...process.env,SWTTCH_SMOKE_HOME:home},stdio:'ignore',windowsHide:true});
    await new Promise(resolve=>setTimeout(resolve,1500));
