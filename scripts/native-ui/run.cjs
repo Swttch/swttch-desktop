@@ -107,7 +107,7 @@ async function main(){
   const pickerAction=nativeAction('choose-folder',project);await click('dialog button');await pickerAction;
   await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'OS native folder picker result');record('native-os-folder-picker');await snapshot('14-native-picker');
  }catch(error){failures.push({case:'native-os-folder-picker',error:error.message});await snapshot('14-picker-failed');await nativeAction('cancel-picker');}
- await until(()=>evaluate('return !document.querySelector("dialog button[disabled]")'),'picker request completed');await button('Cancel');
+ await until(()=>evaluate('return document.querySelector("dialog button[type=button]")?.disabled===false'),'picker request completed');await button('Cancel');
  await button('Clock settings');await snapshot('13-settings');
  await button('Time format');await button('24-hour');
  await until(()=>evaluate('return fetch("/desktop-api/settings").then(r=>r.json()).then(s=>s.values.clock.hourCycle==="24")'),'persisted clock setting');record('native-settings-save');await snapshot('15-settings-saved');
