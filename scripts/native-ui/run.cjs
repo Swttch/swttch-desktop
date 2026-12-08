@@ -23,6 +23,15 @@ async function nativeDrop(paths,selector){
  else execFileSync('python3',[path.join(__dirname,'drop-linux.py'),request,result],{timeout:20000,stdio:'inherit'});
  const outcome=JSON.parse(fs.readFileSync(result));assert.ok(isWindows?outcome.effect==='Copy':outcome.action!==0,JSON.stringify(outcome));
 }
+async function nativeAction(action,text=''){
+ const args=isWindows?['-NoProfile','-STA','-File',path.join(__dirname,'actions-windows.ps1'),'-Action',action,'-Text',text]:[path.join(__dirname,'actions-linux.py'),action,text];
+ const child=spawn(isWindows?'powershell.exe':'python3',args,{stdio:'inherit'});
+ const [code]=await once(child,'exit');assert.equal(code,0,'Native action '+action);
+}
+async function frame(enter=true){await command('POST','/frame',{id:enter?await element('iframe'):null});}
+async function keys(selector,text){const e=id(await element(selector));await command('POST','/element/'+e+'/value',{text,value:Array.from(text)});}
+async function contextMenu(selector){const e=await element(selector);await command('POST','/actions',{actions:[{type:'pointer',id:'mouse',parameters:{pointerType:'mouse'},actions:[{type:'pointerMove',origin:e,x:0,y:0},{type:'pointerDown',button:2},{type:'pointerUp',button:2}]}]});await command('DELETE','/actions');}
+async function optionalButton(label){const e=await evaluate('return [...document.querySelectorAll("button")].find(b=>b.getClientRects().length&&(b.textContent.trim()===arguments[0]||b.getAttribute("aria-label")===arguments[0]))',[label]);if(e)await command('POST','/element/'+id(e)+'/click',{});}
 async function main(){
  const assets=path.join(root,'artifacts/native-ui'),files=fs.readdirSync(assets);let executable;
  if(isWindows){const install=path.join(home,'app');execFileSync(path.join(assets,files.find(f=>f.endsWith('.exe'))),['/S','/D='+install],{stdio:'inherit',timeout:180000,windowsHide:true});fs.writeFileSync(path.join(evidence,'installed-files.json'),JSON.stringify(fs.readdirSync(install)));executable=require('../installed-executable.cjs').installedExecutable(install);}
@@ -58,6 +67,34 @@ async function main(){
  await button('New chat');
  await until(()=>evaluate('return [...document.querySelectorAll("iframe")].some(f=>f.contentDocument?.querySelector("[contenteditable]:not([contenteditable=false]),textarea"))'),'chat composer',45000);
  await snapshot('06-chat-composer');record('bundled-chat-webview-loaded');
+ await frame();
+ for(const label of ['Dismiss','Decline','Close','Close','Close'])await optionalButton(label);
+ await snapshot('07-chat-ready');
+ const composer='[contenteditable]:not([contenteditable=false])';
+ await click(composer);await keys(composer,'NATIVE_FULL_FLOW\uE007');
+ await until(()=>evaluate('return document.body.innerText.includes("NATIVE_FULL_FLOW_OK")'),'real CLI streaming response',90000);
+ record('official-cli-streaming-through-ui');await snapshot('08-chat-response');
+ await frame(false);
+ const attachment=path.join(project,'한글 attachment & space.txt');fs.writeFileSync(attachment,'native dropped attachment');
+ const image=path.join(project,'native-image.png');fs.writeFileSync(image,Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64'));
+ for(const file of [attachment,project,image]){
+  await nativeDrop([file],'iframe');await frame();
+  await until(()=>evaluate('return document.body.innerText.includes(arguments[0])',[path.basename(file)]),'dropped attachment '+path.basename(file));
+  record('native-chat-drop',{path:file});await snapshot('09-attachment-'+steps.length);await frame(false);
+ }
+ await frame();await click(composer);await keys(composer,'NATIVE_TOOL_TEST\uE007');
+ await until(async()=>{await optionalButton('Allow once');await optionalButton('Allow');await optionalButton('Yes');return fs.existsSync(path.join(project,'native-tool.txt'));},'native file tool permission and write',90000);
+ assert.equal(fs.readFileSync(path.join(project,'native-tool.txt'),'utf8'),'native verified\n');record('official-cli-file-tool');await snapshot('10-tool-result');await frame(false);
+ await button('Open new tab');await button('New terminal tab');await click('textarea[aria-label="Terminal input"]');
+ await keys('textarea[aria-label="Terminal input"]',isWindows?'echo NATIVE_PTY_OK> native-pty.txt\uE007':"printf 'NATIVE_PTY_OK' > native-pty.txt\uE007");
+ await until(()=>fs.existsSync(path.join(project,'native-pty.txt')),'real native PTY command');assert.match(fs.readFileSync(path.join(project,'native-pty.txt'),'utf8'),/NATIVE_PTY_OK/);record('native-pty-input-output');await snapshot('11-terminal');
+ await contextMenu('[role=tab][aria-selected=true]');await button('Split horizontally');await until(()=>evaluate('return document.querySelectorAll("[data-panel-id]").length===2'),'horizontal split');
+ await contextMenu('[data-active-panel=true] [role=tab][aria-selected=true]');await button('Split vertically');await until(()=>evaluate('return document.querySelectorAll("[data-panel-id]").length===3'),'nested vertical split');record('nested-workspace-splits');await snapshot('12-splits');
+  await button('Add project');await element('dialog[open]');
+ const pickerAction=nativeAction('choose-folder',project);await click('dialog button');await pickerAction;
+ await until(()=>evaluate('return document.querySelector("dialog")?.innerText.includes(arguments[0])',[project]),'OS native folder picker result');record('native-os-folder-picker');await snapshot('14-native-picker');await button('Cancel');
+ await button('Clock settings');await snapshot('13-settings');
+
 
 
 }
