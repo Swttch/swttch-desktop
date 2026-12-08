@@ -91,6 +91,7 @@ jobs:
       - name: Production native bundle
         run: bash ./scripts/build.sh tauri-bundle --release
       - name: Package release and checksums
+        id: package
         run: bash ./scripts/build.sh release-package
       - name: Installed Linux native startup
         if: runner.os == 'Linux'
@@ -99,6 +100,7 @@ jobs:
         if: runner.os == 'Windows'
         run: bash ./scripts/build.sh installed-smoke
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always() && steps.package.outcome == 'success'
         with:
           name: swttch-${{ runner.os }}-${{ runner.arch }}
           path: source/packages/swttch-desktop/artifacts/release/*

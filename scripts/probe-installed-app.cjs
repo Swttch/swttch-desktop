@@ -23,7 +23,7 @@ async function main() {
   }
   const reservation=require('node:net').createServer().listen(0,'127.0.0.1');await once(reservation,'listening');
   const backendPort=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
-  child=spawn(executable,[],{env:{...process.env,SWTTCH_DESKTOP_HOME:join(home,'data'),XDG_CONFIG_HOME:join(home,'plugin'),SWTTCH_PLUGIN_AUTO_UPDATE:'0',DISABLE_AUTOUPDATER:'1',CLAUDE_CONFIG_DIR:join(home,'claude'),SWTTCH_BACKEND_PORT:String(backendPort)},stdio:['ignore','pipe','pipe'],detached:process.platform==='linux'});
+  child=spawn(executable,[],{env:{...process.env,SWTTCH_DESKTOP_HOME:join(home,'data'),WEBVIEW2_USER_DATA_FOLDER:join(home,'webview'),XDG_CONFIG_HOME:join(home,'plugin'),SWTTCH_PLUGIN_AUTO_UPDATE:'0',DISABLE_AUTOUPDATER:'1',CLAUDE_CONFIG_DIR:join(home,'claude'),SWTTCH_BACKEND_PORT:String(backendPort)},stdio:['ignore','pipe','pipe'],detached:process.platform==='linux'});
   let output='',error='';child.stderr.on('data',data=>{error+=data;});
   const base=await new Promise((resolveBase,reject)=>{
    const timer=setTimeout(()=>reject(new Error('Installed native startup timeout: '+error+' stdout='+output)),60000);
@@ -45,7 +45,11 @@ async function main() {
   console.log('Installed native app stayed running and served its packaged renderer, bootstrap API and bundled plugin backend '+backendVersion);
  } finally {
   if(child&&child.exitCode===null){const ended=once(child,'exit');if(process.platform==='win32') execFileSync(join(process.env.SystemRoot,'System32/taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{stdio:'ignore',windowsHide:true});else process.kill(-child.pid,'SIGKILL');await ended;}
-  rmSync(home,{recursive:true,force:true,maxRetries:20,retryDelay:100});
+  if(process.platform==='win32'){
+   execFileSync('powershell.exe',['-NoProfile','-Command','Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($env:SWTTCH_SMOKE_HOME) } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }'],{env:{...process.env,SWTTCH_SMOKE_HOME:home},stdio:'ignore',windowsHide:true});
+   await new Promise(resolve=>setTimeout(resolve,1500));
+  }
+  await require('node:fs/promises').rm(home,{recursive:true,force:true,maxRetries:40,retryDelay:250});
  }
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

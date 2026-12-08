@@ -22,7 +22,14 @@ if action == 'choose-folder':
     def controls():
         return [n for app in pyatspi.Registry.getDesktop(0) for n in descendants(app) if n.getRoleName() in ('text','push button','dialog','file chooser','frame')]
     nodes=controls()
-    dump=[{'name':n.name,'role':n.getRoleName(),'enabled':n.getState().contains(pyatspi.STATE_ENABLED),'actions':[n.queryAction().getName(i) for i in range(n.queryAction().nActions)] if n.getRoleName() in ('push button','text') else []} for n in nodes]
+    dump=[]
+    for n in nodes:
+        try:
+            actions=n.queryAction();names=[actions.getName(i) for i in range(actions.nActions)]
+        except Exception: names=[]
+        try: text=n.queryText().getText(0,-1)
+        except Exception: text=''
+        dump.append({'name':n.name,'role':n.getRoleName(),'enabled':n.getState().contains(pyatspi.STATE_ENABLED),'actions':names,'text':text})
     with open(os.path.join(os.getcwd(),'artifacts/native-ui-evidence','native-picker-controls.json'),'w') as f: json.dump(dump,f,ensure_ascii=False,indent=2)
     selects=[n for n in nodes if n.getRoleName()=='push button' and n.name in ('Select','_Select')]
     if not selects: raise RuntimeError('Native Select button not accessible')
